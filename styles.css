@@ -837,7 +837,6 @@ sub, sup {
 }
 
 /* ==================== CỘT PHẢI (25%): CẢM BIẾN & TÚI THẺ ==================== */
-/* Phân bổ đúng 3 font theo thiết kế: Chakra Petch (Hiển thị/Chiến đấu), Be Vietnam Pro (Nội dung), JetBrains Mono (Số liệu) */
 .brand-title,
 .modal-title,
 .fighter-role,
@@ -886,7 +885,6 @@ sub, sup {
   text-transform: uppercase;
 }
 
-/* Giảm hội chứng "khung lồng khung" và sửa overflow cột phải */
 .sidebar-col {
   position: absolute;
   top: 80px;
@@ -1027,7 +1025,6 @@ body.is-combo-spotlight .sidebar-col > .panel-block:not(.panel-block--cards) {
   transition: opacity 0.35s ease, filter 0.35s ease;
 }
 
-/* Giữ mô hình 3D sáng rõ (88%) để học sinh quan sát trực tiếp khi chọn Thẻ Định Luật */
 body.is-combo-spotlight #webglCanvas {
   opacity: 0.88;
   transition: opacity 0.35s ease;
@@ -1932,7 +1929,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* 1. Tiêu đề game, tên Boss, tên bảng, tiêu đề modal (Chakra Petch) */
 .fighter-role,
 .phase-pill,
 .panel-head,
@@ -1960,7 +1956,6 @@ body {
   letter-spacing: 0.08em;
 }
 
-/* Màn hình mở đầu (#introModal) đồng bộ font sắc nét */
 .modal-card,
 .mode-card,
 .mode-card strong,
@@ -1981,7 +1976,6 @@ body {
   font-size: 15px;
 }
 
-/* 2. Số liệu đo, HP, Điểm (JetBrains Mono + chống giật số) */
 .hp-num,
 #totalScoreVal,
 .sensor-grid strong,
@@ -1999,7 +1993,6 @@ body {
   color: #cbd5e1;
 }
 
-/* Bảng Thông số đo: nhãn nhỏ dịu mắt, số to sắc nét */
 .sensor-grid label,
 .sensor-grid span.sensor-k,
 .sensor-label {
@@ -2018,7 +2011,6 @@ body {
   text-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
 }
 
-/* 3. Khung câu hỏi & đáp án dưới đáy (dễ đọc, thoáng dấu) */
 .phase-dock {
   font-family: 'Be Vietnam Pro', sans-serif;
   line-height: 1.5;
@@ -2040,7 +2032,6 @@ body {
   letter-spacing: 0.01em;
 }
 
-/* Đồng bộ công thức KaTeX với chữ Be Vietnam Pro & kéo dài mũi tên vectơ */
 .katex {
   font-size: 1.04em !important;
   font-weight: 500;
@@ -2051,7 +2042,6 @@ body {
   transform-origin: center;
 }
 
-/* Nhãn trường ĐH Sư phạm Huế gọn, tinh tế */
 .uni-floating-badge {
   font-family: 'Be Vietnam Pro', sans-serif;
   font-size: 11.5px;
@@ -2060,7 +2050,6 @@ body {
   letter-spacing: 0.02em;
 }
 
-/* Căn giữa tiêu đề chúc mừng & nút hành động trong hộp kết quả */
 #resultModal .modal-card {
   text-align: center;
 }
