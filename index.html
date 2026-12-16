@@ -145,6 +145,7 @@
       </nav>
       <div class="modal-actions modal-actions--split">
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="secondary-btn" id="switchDeviceBtn">Giao diện: Máy tính</button>
           <button type="button" class="secondary-btn" id="masteryBtn">Năng lực (Mạnh/Yếu)</button>
           <button type="button" class="secondary-btn" id="soundBtn">Âm thanh</button>
           <button type="button" class="secondary-btn" id="resetCamBtn">Đặt lại góc nhìn</button>
@@ -161,6 +162,21 @@
         <span class="intro-uni-tag">Trường Đại học Sư phạm Huế — Khoa Vật Lý</span>
       </div>
       <h2 class="modal-title">ELECTRO-QUEST</h2>
+
+      <div class="device-box">
+        <span class="device-label">THIẾT BỊ CỦA BẠN LÀ:</span>
+        <div class="device-selector" id="deviceSelector">
+          <button type="button" class="device-card is-selected" data-device="desktop">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <strong>MÁY TÍNH</strong>
+          </button>
+          <button type="button" class="device-card" data-device="mobile">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            <strong>ĐIỆN THOẠI</strong>
+          </button>
+        </div>
+      </div>
+
       <p class="modal-desc">
         Chọn chế độ học Vật lý 11 và nhập mã học sinh:
       </p>
