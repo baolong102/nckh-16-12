@@ -14,13 +14,19 @@
 </head>
 <body>
   <div class="app-shell" id="appShell" data-theme="boss-1">
-    <!-- Nút Menu / Tạm dừng góc trên trái -->
+    <!-- Cụm nút góc trên trái: MENU + VL11 ở hàng trên, nút GIÁO VIÊN ở ngay hàng dưới -->
     <div class="hud-top-left">
-      <button type="button" class="hud-pill-btn" id="menuBtn" title="Mở Menu / Chọn màn">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-        <span>MENU</span>
+      <div class="hud-left-row">
+        <button type="button" class="hud-pill-btn" id="menuBtn" title="Mở Menu / Chọn màn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          <span>MENU</span>
+        </button>
+        <span class="lab-badge" title="Mở Cổng Quản Trị (nhấp đúp)">VL11</span>
+      </div>
+      <button type="button" class="hud-pill-btn hud-teacher-btn" id="teacherStatsBtn" title="Mở bảng thống kê Giáo viên">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>GIÁO VIÊN</span>
       </button>
-      <span class="lab-badge" title="Mở Cổng Giáo Viên (nhấp đúp)">VL11</span>
     </div>
 
     <!-- Thanh công cụ gọn góc trên phải -->
@@ -154,7 +160,28 @@
     </div>
   </div>
 
-  <!-- Hộp thoại Bắt đầu / Nhập mã học sinh & Chọn chế độ học -->
+  <!-- Hộp thoại Xác thực Giáo viên (mở khi bấm nút GIÁO VIÊN dưới MENU · VL11) -->
+  <div class="modal-backdrop hidden" id="teacherAuthModal">
+    <div class="modal-card" style="max-width:400px">
+      <div class="dialog-head">
+        <span class="dialog-badge is-scaffold">CHẾ ĐỘ GIÁO VIÊN</span>
+        <button type="button" class="close-x-btn" id="closeTeacherAuthBtn">Đóng</button>
+      </div>
+      <p class="modal-desc" style="margin-bottom:10px">
+        Nhập mật khẩu giáo viên để mở bảng thống kê tiến trình học sinh trực tuyến:
+      </p>
+      <div class="field-row">
+        <label for="teacherPassInput">Mật khẩu Giáo viên:</label>
+        <input type="password" id="teacherPassInput" class="dark-input" placeholder="Nhập mật khẩu..." maxlength="20" autocomplete="off" />
+        <small id="teacherPassError" style="color:#F87171;font-weight:600;display:none;">Mật khẩu sai, vui lòng thử lại.</small>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="primary-btn" id="confirmTeacherPassBtn">MỞ BẢNG THỐNG KÊ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại Bắt đầu / Nhập mã học sinh & Chọn chế độ học (giữ nguyên 2 chế độ) -->
   <div class="modal-backdrop modal-backdrop--intro" id="introModal">
     <div class="modal-card modal-card--intro">
       <div class="intro-uni-row">
@@ -181,7 +208,7 @@
         Chọn chế độ học Vật lý 11 và nhập mã học sinh:
       </p>
 
-      <div class="mode-selector" id="modeSelector" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+      <div class="mode-selector" id="modeSelector">
         <button type="button" class="mode-card is-selected" data-mode="intro">
           <span class="mode-tag">TRƯỚC BUỔI HỌC</span>
           <strong>Mở đầu bài học</strong>
@@ -192,22 +219,11 @@
           <strong>Ôn tập &amp; Củng cố</strong>
           <small>Thực nghiệm, ghép định luật &amp; phản biện.</small>
         </button>
-        <button type="button" class="mode-card" data-mode="teacher">
-          <span class="mode-tag">QUẢN LÝ LỚP</span>
-          <strong>Giáo viên</strong>
-          <small>Xem bảng thống kê tiến trình trực tuyến.</small>
-        </button>
       </div>
 
-      <div class="field-row" id="studentFieldRow">
+      <div class="field-row">
         <label for="studentIdInput">Họ tên hoặc Mã học sinh:</label>
         <input type="text" id="studentIdInput" class="dark-input" placeholder="Ví dụ: 11A1_NguyenVanA" maxlength="28" autocomplete="off" />
-      </div>
-
-      <div class="field-row hidden" id="teacherPassRow">
-        <label for="teacherPassInput">Mật khẩu Giáo viên:</label>
-        <input type="password" id="teacherPassInput" class="dark-input" placeholder="Nhập mật khẩu giáo viên..." maxlength="20" autocomplete="off" />
-        <small id="teacherPassError" style="color:#F87171;font-weight:600;display:none;">Mật khẩu sai, vui lòng thử lại.</small>
       </div>
 
       <div class="modal-actions">
@@ -292,34 +308,5 @@
   <script src="electro-quest-data.js"></script>
   <script src="telemetry.js"></script>
   <script src="game.js"></script>
-<script>
-  // --- CODE TỰ ĐỘNG GỬI DỮ LIỆU VỀ FIREBASE ---
-  async function guiKetQuaLenFirebase(tenNguoiChoi, manChoi, diemSo, trangThai) {
-    const url = "https://vatly11-hue-default-rtdb.asia-southeast1.firebasedatabase.app/students.json";
-
-    const duLieu = {
-      ten: tenNguoiChoi || "Học sinh",
-      man: manChoi || "Màn 1",
-      diem: diemSo || 0,
-      trangThai: trangThai || "Đang chơi",
-      thoiGian: new Date().toLocaleString("vi-VN")
-    };
-
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(duLieu)
-      });
-      if (res.ok) {
-        console.log("Đã gửi lên Firebase thành công!", duLieu);
-      } else {
-        console.error("Firebase từ chối, mã lỗi:", res.status);
-      }
-    } catch (err) {
-      console.error("Lỗi mạng hoặc sai link Firebase:", err);
-    }
-  }
-</script>
 </body>
 </html>
