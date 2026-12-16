@@ -119,6 +119,7 @@
       const f3 = this.ctx.createBiquadFilter();
       f3.type = 'bandpass';
       f3.frequency.setValueAtTime(2450, t0);
+      f3.frequency.exponentialRampToValueAtTime(1750, t0 + dur);
       f3.Q.value = 6.0;
 
       const v1 = this.ctx.createGain();
@@ -2460,15 +2461,15 @@
     /* ==================== HIỆU ỨNG CHIẾN ĐẤU 3D ĐA DẠNG (6 KIỂU ĐÁNH) ==================== */
     spawnAttackBeam(isHitEnemy) {
       if (isHitEnemy) {
-        // Luân phiên 6 kiểu đánh hoành tráng
+        // Luân phiên 6 kiểu đánh hoành tráng với nhịp chậm rãi, rõ từng pha
         this.heroAttackStyle = this._nextAttackStyle % 6;
         this._nextAttackStyle += 1;
-        this.heroAttackTimer = 54;
+        this.heroAttackTimer = 82;
         this.heroHitTimer = 0;
         return;
       }
       this.enemyHitTimer = 0;
-      this.enemyAttackTimer = 30;
+      this.enemyAttackTimer = 46;
     }
 
     _spawnRuneNova(targetPos) {
@@ -2479,7 +2480,7 @@
       runeRing.rotation.x = Math.PI / 2;
       runeRing.position.set(targetPos.x, 0.45, targetPos.z);
       this.fxGroup.add(runeRing);
-      this.fxObjects.push({ kind: 'shock', mesh: runeRing, life: 1.0, decay: 0.028 });
+      this.fxObjects.push({ kind: 'shock', mesh: runeRing, life: 1.0, decay: 0.024 });
 
       const pillar = new THREE.Mesh(
         new THREE.CylinderGeometry(0.95, 1.35, 10, 16, 1, true),
@@ -2487,7 +2488,7 @@
       );
       pillar.position.set(targetPos.x, 5.2, targetPos.z);
       this.fxGroup.add(pillar);
-      this.fxObjects.push({ kind: 'fade', mesh: pillar, life: 1.0, decay: 0.03 });
+      this.fxObjects.push({ kind: 'fade', mesh: pillar, life: 1.0, decay: 0.025 });
     }
 
     _spawnSkyLightning(targetPos) {
@@ -2508,7 +2509,7 @@
           new THREE.MeshBasicMaterial({ color: b === 0 ? 0xffffff : 0xfbbf24, transparent: true, opacity: 1 })
         );
         this.fxGroup.add(bolt);
-        this.fxObjects.push({ kind: 'fade', mesh: bolt, life: 1.0, decay: 0.032 });
+        this.fxObjects.push({ kind: 'fade', mesh: bolt, life: 1.0, decay: 0.026 });
       }
     }
 
@@ -2534,7 +2535,7 @@
           new THREE.MeshBasicMaterial({ color: b === 0 ? 0xffffff : (b === 1 ? 0xfbbf24 : mainColor), transparent: true, opacity: 1 })
         );
         this.fxGroup.add(tube);
-        this.fxObjects.push({ kind: 'fade', mesh: tube, life: 1.0, decay: 0.032 });
+        this.fxObjects.push({ kind: 'fade', mesh: tube, life: 1.0, decay: 0.026 });
       }
 
       // 2. Vệt chém trăng khuyết vàng rực khi đâm Đinh Ba trực diện vào Boss
@@ -2546,19 +2547,19 @@
         slash.position.copy(end);
         slash.rotation.set(0.4, 0.3, -0.7);
         this.fxGroup.add(slash);
-        this.fxObjects.push({ kind: 'shock', mesh: slash, life: 1.0, decay: 0.045 });
+        this.fxObjects.push({ kind: 'shock', mesh: slash, life: 1.0, decay: 0.036 });
       }
 
-      // 2. Sóng xung kích vòng tròn 3D lan tỏa tại điểm nổ
+      // 3. Sóng xung kích vòng tròn 3D lan tỏa tại điểm nổ
       const shockRing = new THREE.Mesh(
         new THREE.TorusGeometry(0.45, 0.08, 10, 32),
         new THREE.MeshBasicMaterial({ color: isHitEnemy ? 0xfbbf24 : 0xef4444, transparent: true, opacity: 1 })
       );
       shockRing.position.copy(end);
       this.fxGroup.add(shockRing);
-      this.fxObjects.push({ kind: 'shock', mesh: shockRing, life: 1.0, decay: 0.03 });
+      this.fxObjects.push({ kind: 'shock', mesh: shockRing, life: 1.0, decay: 0.025 });
 
-      // 3. Mưa 24 hạt tia lửa nổ văng 3D
+      // 4. Mưa 24 hạt tia lửa nổ văng 3D
       for (let p = 0; p < 24; p++) {
         const spark = new THREE.Mesh(
           new THREE.SphereGeometry(0.085, 6, 6),
@@ -2569,7 +2570,7 @@
         const vy = (Math.random() - 0.2) * 0.22;
         const vz = (Math.random() - 0.5) * 0.24;
         this.fxGroup.add(spark);
-        this.fxObjects.push({ kind: 'particle', mesh: spark, vx, vy, vz, life: 1.0, decay: 0.028 });
+        this.fxObjects.push({ kind: 'particle', mesh: spark, vx, vy, vz, life: 1.0, decay: 0.024 });
       }
     }
 
@@ -2626,7 +2627,7 @@
       // Rung camera khi va chạm đòn
       if (this.camShakeTimer > 0) {
         this.camShakeTimer--;
-        const mag = (this.camShakeTimer / 22) * 0.22;
+        const mag = (this.camShakeTimer / 28) * 0.22;
         this._updateCameraPos((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       } else if (this.camShakeTimer === 0) {
         this._updateCameraPos(0, 0);
@@ -2645,7 +2646,7 @@
         ff.mesh.position.x = ff.bx + Math.cos(nowSec * 1.1 + ff.phase) * 0.45;
       }
 
-      // Hoạt ảnh Chiến sĩ cưỡi ngựa với 6 kiểu đánh Boss khác nhau
+      // Hoạt ảnh Chiến sĩ cưỡi ngựa với 6 kiểu đánh Boss chậm rãi, rõ lực
       if (this.heroGroup) {
         const hud = this.heroGroup.userData;
         const hBaseY = typeof hud.baseY === 'number' ? hud.baseY : 0.2;
@@ -2653,9 +2654,9 @@
         if (this.heroAttackTimer > 0) {
           this.heroAttackTimer--;
           const style = this.heroAttackStyle;
-          const prog = this.heroAttackTimer >= 30
-            ? (54 - this.heroAttackTimer) / 24
-            : this.heroAttackTimer / 30;
+          const prog = this.heroAttackTimer >= 45
+            ? (82 - this.heroAttackTimer) / 37
+            : this.heroAttackTimer / 45;
           const ease = prog * prog * (3 - 2 * prog);
 
           const baseRotY = hud.isArtHero ? 0 : Math.PI * 0.48;
@@ -2678,32 +2679,32 @@
             this.heroGroup.position.x = THREE.MathUtils.lerp(hud.baseX, 1.35, ease);
             this.heroGroup.position.z = hud.baseZ;
             this.heroGroup.position.y = hBaseY + ease * 0.55;
-            this.heroGroup.rotation.set(0, baseRotY + (hud.isArtHero ? 0 : ((54 - this.heroAttackTimer) / 54) * Math.PI * 2), hud.isArtHero ? Math.sin(prog * Math.PI * 2) * 0.22 : 0);
+            this.heroGroup.rotation.set(0, baseRotY + (hud.isArtHero ? 0 : ((82 - this.heroAttackTimer) / 82) * Math.PI * 2), hud.isArtHero ? Math.sin(prog * Math.PI * 2) * 0.22 : 0);
             if (hud.weaponArm) hud.weaponArm.rotation.x = -1.25;
           } else if (style === 3) {
             // Kiểu 3: Phi ngựa áp sát rồi tung vó bắn liên hoàn tia sét
-            const rear = Math.sin(((54 - this.heroAttackTimer) / 54) * Math.PI);
+            const rear = Math.sin(((82 - this.heroAttackTimer) / 82) * Math.PI);
             this.heroGroup.position.x = THREE.MathUtils.lerp(hud.baseX, 0.35, ease);
             this.heroGroup.position.z = hud.baseZ;
             this.heroGroup.position.y = hBaseY + rear * 0.75;
             this.heroGroup.rotation.set(0, baseRotY, rear * 0.26);
             if (hud.weaponArm) hud.weaponArm.rotation.x = -0.95;
-            if (this.heroAttackTimer % 8 === 0 && this.heroAttackTimer >= 16) {
+            if (this.heroAttackTimer % 12 === 0 && this.heroAttackTimer >= 22) {
               const tipPos = new THREE.Vector3(-1.5, 2.2, -4.3);
               if (hud.tridentTip) hud.tridentTip.getWorldPosition(tipPos);
               this._spawnImpactBurst(tipPos, bossHitPos, true);
-              this.enemyHitTimer = 18;
-              this.camShakeTimer = 10;
+              this.enemyHitTimer = 24;
+              this.camShakeTimer = 14;
             }
           } else if (style === 4) {
             // Kiểu 4: Phi ngựa lao tới triệu hồi Thánh Quang Ma Pháp Trận dưới chân Boss
-            const lift = Math.sin(((54 - this.heroAttackTimer) / 54) * Math.PI);
+            const lift = Math.sin(((82 - this.heroAttackTimer) / 82) * Math.PI);
             this.heroGroup.position.x = THREE.MathUtils.lerp(hud.baseX, 0.65, ease);
             this.heroGroup.position.z = hud.baseZ;
             this.heroGroup.position.y = hBaseY + lift * 0.8;
             this.heroGroup.rotation.set(0, baseRotY, lift * 0.14);
             if (hud.weaponArm) hud.weaponArm.rotation.x = -lift * 1.55;
-            if (this.heroAttackTimer === 30) this._spawnRuneNova(new THREE.Vector3(3.25, -1.15, -4.3));
+            if (this.heroAttackTimer === 45) this._spawnRuneNova(new THREE.Vector3(3.25, -1.15, -4.3));
           } else {
             // Kiểu 5: Phi thân thiên thạch lao xiên từ trên cao xuống đánh thẳng vào Boss
             this.heroGroup.position.x = THREE.MathUtils.lerp(hud.baseX, 1.55, ease);
@@ -2716,20 +2717,20 @@
           if (hud.horseNeckPivot) hud.horseNeckPivot.rotation.x = -ease * 0.32;
 
           // Rắc bụi tia lửa dưới vó ngựa khi phi nước đại
-          if (this.heroAttackTimer % 4 === 0) {
+          if (this.heroAttackTimer % 6 === 0) {
             const dust = new THREE.Mesh(
               new THREE.SphereGeometry(0.08, 6, 6),
               new THREE.MeshBasicMaterial({ color: style === 2 ? 0x38bdf8 : 0xfde047, transparent: true, opacity: 0.85 })
             );
             dust.position.set(this.heroGroup.position.x, 0.35, this.heroGroup.position.z);
             this.fxGroup.add(dust);
-            this.fxObjects.push({ kind: 'particle', mesh: dust, vx: -0.04, vy: 0.06, vz: 0.03, life: 1.0, decay: 0.06 });
+            this.fxObjects.push({ kind: 'particle', mesh: dust, vx: -0.04, vy: 0.06, vz: 0.03, life: 1.0, decay: 0.05 });
           }
 
-          // Đúng khoảnh khắc chạm Boss (timer = 30) cho kiểu 0, 1, 2 -> Nổ đòn trực diện!
-          if (this.heroAttackTimer === 30 && style !== 3) {
-            this.enemyHitTimer = 34;
-            this.camShakeTimer = 24;
+          // Đúng khoảnh khắc chạm Boss (timer = 45) cho kiểu 0, 1, 2, 4, 5 -> Nổ đòn trực diện!
+          if (this.heroAttackTimer === 45 && style !== 3) {
+            this.enemyHitTimer = 44;
+            this.camShakeTimer = 28;
             const tipPos = new THREE.Vector3(0.5, 2.8, -3.3);
             if (hud.tridentTip) hud.tridentTip.getWorldPosition(tipPos);
             this._spawnImpactBurst(tipPos, bossHitPos, true);
@@ -2737,7 +2738,7 @@
           }
         } else if (this.heroHitTimer > 0) {
           this.heroHitTimer--;
-          const recoil = Math.sin((this.heroHitTimer / 30) * Math.PI);
+          const recoil = Math.sin((this.heroHitTimer / 38) * Math.PI);
           this.heroGroup.position.x = hud.baseX - recoil * 0.95 + (Math.random() - 0.5) * 0.25;
           this.heroGroup.position.z = hud.baseZ;
           this.heroGroup.position.y = hBaseY + recoil * 0.22;
@@ -2790,11 +2791,11 @@
               ud.auraRing.material.opacity = Math.max(0, 0.72 * (1 - p));
             }
           } else if (this.enemyAttackTimer > 0) {
-            // Boss lao vọt cực nhanh sang trái húc thẳng vào Hiệp sĩ!
+            // Boss lao sang trái húc vào Hiệp sĩ với nhịp chậm rãi hơn
             this.enemyAttackTimer--;
-            const prog = this.enemyAttackTimer >= 17
-              ? (30 - this.enemyAttackTimer) / 13
-              : this.enemyAttackTimer / 17;
+            const prog = this.enemyAttackTimer >= 26
+              ? (46 - this.enemyAttackTimer) / 20
+              : this.enemyAttackTimer / 26;
             const ease = prog * prog * (3 - 2 * prog);
             this.enemyGroup.position.x = THREE.MathUtils.lerp(baseX, -2.6, ease);
             this.enemyGroup.position.y = ud.baseY + Math.sin(prog * Math.PI) * 0.65;
@@ -2804,9 +2805,9 @@
               ud.artPlane.lookAt(this.camera.position.x, this.enemyGroup.position.y + ud.baseH * 0.5, this.camera.position.z);
             }
             if (ud.artMat) ud.artMat.color.setHex(0xffc2b3);
-            if (this.enemyAttackTimer === 17) {
-              this.heroHitTimer = 26;
-              this.camShakeTimer = 24;
+            if (this.enemyAttackTimer === 26) {
+              this.heroHitTimer = 38;
+              this.camShakeTimer = 28;
               this._spawnImpactBurst(new THREE.Vector3(-1.8, 2.2, -6.2), new THREE.Vector3(-5.6, 2.0, -6.2), false);
             }
           } else {
