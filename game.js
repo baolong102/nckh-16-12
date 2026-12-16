@@ -29,6 +29,7 @@
     prevSimParams: {},
     isAnimatingStep: false,
     isAttacking: false,
+    attackLockUntil: 0,
     teacherUnlockedAll: false,
     inlineQaMode: null, // null | 'refute' | 'taunt' | 'finisher'
     poeChoice: null,
@@ -150,6 +151,10 @@
     closeConfigBtn: document.getElementById('closeConfigBtn'),
     saveConfigBtn: document.getElementById('saveConfigBtn')
   };
+
+  function isAttackLocked() {
+    return state.isAttacking || Date.now() < state.attackLockUntil;
+  }
 
   function syncCameraForDevice() {
     if (!arena3d || !arena3d.camera) return;
@@ -414,8 +419,8 @@
     el.runSimBtn.disabled = state.isAnimatingStep;
 
     const isSpotlight =
-      (state.phase === 3 && state.sidekickHandled && state.ammoReady && state.enemyHp > 0 && !state.isAttacking) ||
-      (state.phase === 4 && state.ammoReady && !state._waitingPhase4Observe && state.enemyHp > 0 && !state.isAttacking);
+      (state.phase === 3 && state.sidekickHandled && state.ammoReady && state.enemyHp > 0 && !isAttackLocked()) ||
+      (state.phase === 4 && state.ammoReady && !state._waitingPhase4Observe && state.enemyHp > 0 && !isAttackLocked());
     document.body.classList.toggle('is-combo-spotlight', isSpotlight);
   }
 
@@ -557,7 +562,6 @@
 
   function renderLawDeck() {
     el.lawDeck.innerHTML = '';
-    // Chỉ hiển thị các công thức thuộc màn hiện tại (không nhồi nhét công thức không liên quan)
     const stageCards = LAW_CARDS.filter((c) => c.dungeon === state.dungeonIdx);
     stageCards.forEach((card) => {
       const btn = document.createElement('button');
@@ -565,7 +569,7 @@
       btn.className = 'law-card' + (state.selectedLawId === card.id ? ' is-selected' : '');
       btn.innerHTML = `<span class="law-formula">${card.formula}</span><span class="law-name">${card.name}</span>`;
       btn.addEventListener('click', () => {
-        if (state.isAttacking) return;
+        if (isAttackLocked()) return;
         audio.playSwitch();
         state.selectedLawId = card.id;
         renderLawDeck();
@@ -735,9 +739,16 @@
             }
           );
         });
+      } else if (isAttackLocked()) {
+        dock.innerHTML = `
+          <div class="dock-top">
+            <span class="dock-title" style="color:#38BDF8">ĐANG TUNG ĐÒN ĐÁNH...</span>
+            <span class="dock-sub">Chiến binh đang xung kích hạ giáp ${en.name}!</span>
+          </div>
+        `;
       } else {
         const lawObj = LAW_CARDS.find((l) => l.id === state.selectedLawId);
-        const readyCombo = state.ammoReady && !!lawObj && !state.isAttacking;
+        const readyCombo = state.ammoReady && !!lawObj;
         dock.innerHTML = `
           <div class="dock-top">
             <span class="dock-title">Kiến thức mà bạn vừa trả lời dựa trên nền tảng vật lý nào?</span>
@@ -753,18 +764,30 @@
           </div>
         `;
         const fireBtn = dock.querySelector('#fireComboBtn');
-        fireBtn.addEventListener('click', () => {
-          if (state.isAttacking || fireBtn.disabled) return;
+        fireBtn.onclick = () => {
+          if (isAttackLocked()) return;
           state.isAttacking = true;
+          state.attackLockUntil = Date.now() + 2000;
           fireBtn.disabled = true;
           if (el.lawDrawer) el.lawDrawer.classList.add('hidden');
+          renderPhaseDock();
           handleComboAttack();
-        });
+        };
       }
     } else if (state.phase === 4) {
+      if (isAttackLocked()) {
+        dock.innerHTML = `
+          <div class="dock-top">
+            <span class="dock-title" style="color:#FBBF24">ĐANG CHUẨN BỊ ĐÒN KẾT LIỄU...</span>
+            <span class="dock-sub">Hãy trả lời câu hỏi giải trình nguyên lý bên dưới để kết thúc trận!</span>
+          </div>
+        `;
+        renderMathIn(dock);
+        return;
+      }
       const enr = en.enrage;
       const lawObj = LAW_CARDS.find((l) => l.id === state.selectedLawId);
-      const ready = state.ammoReady && !!lawObj && !state.isAttacking;
+      const ready = state.ammoReady && !!lawObj;
       dock.innerHTML = `
         <div class="dock-top">
           <span class="dock-title">${enr.title}</span>
@@ -783,13 +806,14 @@
         el.lawDrawer.classList.remove('hidden');
       }
       const finBtn = dock.querySelector('#finisherBtn');
-      finBtn.addEventListener('click', () => {
-        if (state.isAttacking || finBtn.disabled) return;
+      finBtn.onclick = () => {
+        if (isAttackLocked()) return;
         state.isAttacking = true;
+        state.attackLockUntil = Date.now() + 2000;
         finBtn.disabled = true;
         if (el.lawDrawer) el.lawDrawer.classList.add('hidden');
         openFinisherDialog();
-      });
+      };
     }
     renderMathIn(dock);
   }
@@ -891,7 +915,6 @@
     state.comboAttempts += 1;
 
     if (state.selectedLawId === en.correctLawId) {
-      // Đánh trúng Chí Mạng! (giữ khóa state.isAttacking = true suốt hoạt ảnh hạ Boss / chuyển pha)
       if (state.comboAttempts === 1) state.telemetry.comboFirstTry = true;
       arena3d.spawnAttackBeam(true);
       showFloatingDamage('−100 HP (CHÍ MẠNG!)', false);
@@ -902,10 +925,10 @@
       state.enemyHp = Math.max(0, state.enemyHp - dmg);
 
       if (en.enrage && state.enemyHp > 0 && state.enemyHp <= 100) {
-        // Kích hoạt PHA 4 HÓA CUỒNG của Boss!
         state.isEnraged = true;
         state.phase = 4;
         state.isAttacking = false;
+        state.attackLockUntil = 0;
         state.ammoReady = false;
         state.selectedLawId = null;
         state.simParams.kClosed = true;
@@ -923,7 +946,6 @@
         setTimeout(advanceAfterEnemyDefeated, 1550);
       }
     } else {
-      // Ghép sai định luật -> Kích hoạt Boss Phản Biện Thích Ứng (Đúng sống tiếp, Sai mất HP / thua!)
       state.telemetry.bossErrors += 1;
       openBossTauntDialog(en);
     }
@@ -979,6 +1001,7 @@
       taunt.correctIdx,
       () => {
         state.isAttacking = false;
+        state.attackLockUntil = 0;
         state.selectedLawId = null;
         renderLawDeck();
         if (el.lawDrawer) el.lawDrawer.classList.remove('hidden');
@@ -988,6 +1011,7 @@
       },
       () => {
         state.isAttacking = false;
+        state.attackLockUntil = 0;
         applyPlayerDamage(35, 'Phản biện sai! Boss tung đòn xuyên giáp (−35 HP).');
         state.selectedLawId = null;
         renderLawDeck();
@@ -1004,6 +1028,7 @@
     const isIntro = state.learningMode === 'intro' && en.intro;
     if (state.selectedLawId !== enr.correctLawId) {
       state.isAttacking = false;
+      state.attackLockUntil = 0;
       state.telemetry.bossErrors += 1;
       recordTopicOutcome(en.topicId, false);
       applyPlayerDamage(25, 'Sai thẻ Đóng K (U = const)! (−25 HP)');
@@ -1035,6 +1060,7 @@
       },
       () => {
         state.isAttacking = false;
+        state.attackLockUntil = 0;
         recordTopicOutcome(en.topicId, false);
         applyPlayerDamage(35, 'Giải trình chưa trúng bản chất! (−35 HP)');
         updateHud();
@@ -1320,6 +1346,7 @@
     state.prevSimParams = { ...en.defaultParams };
     state.isAnimatingStep = false;
     state.isAttacking = false;
+    state.attackLockUntil = 0;
     state.hasActiveQuestion = false;
     state.poeChoice = null;
     state.ammoReady = false;
@@ -1419,7 +1446,7 @@
   }
   if (el.lawDrawerBtn && el.lawDrawer) {
     el.lawDrawerBtn.addEventListener('click', () => {
-      if (state.isAttacking) return;
+      if (isAttackLocked()) return;
       audio.playSwitch();
       el.lawDrawer.classList.toggle('hidden');
     });
