@@ -12,8 +12,12 @@
   const audio = new window.LabAudio();
   const arena3d = new window.Arena3D(document.getElementById('webglCanvas'));
 
+  const isLikelyMobile =
+    /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 768;
+
   const state = {
     studentId: '',
+    deviceMode: isLikelyMobile ? 'mobile' : 'desktop', // 'desktop' | 'mobile'
     learningMode: 'intro', // 'intro' (Mở đầu bài học) | 'review' (Củng cố sau bài học)
     sessionUid: 'S_' + Date.now().toString(36).toUpperCase(),
     dungeonIdx: 0,
@@ -95,6 +99,7 @@
     ammoCardText: document.getElementById('ammoCardText'),
     lawDeck: document.getElementById('lawDeck'),
 
+    switchDeviceBtn: document.getElementById('switchDeviceBtn'),
     masteryBtn: document.getElementById('masteryBtn'),
     scaffoldBtn: document.getElementById('scaffoldBtn'),
     soundBtn: document.getElementById('soundBtn'),
@@ -107,6 +112,7 @@
     closeLawDrawerBtn: document.getElementById('closeLawDrawerBtn'),
 
     introModal: document.getElementById('introModal'),
+    deviceSelector: document.getElementById('deviceSelector'),
     modeSelector: document.getElementById('modeSelector'),
     studentIdInput: document.getElementById('studentIdInput'),
     startGameBtn: document.getElementById('startGameBtn'),
@@ -139,6 +145,37 @@
     closeConfigBtn: document.getElementById('closeConfigBtn'),
     saveConfigBtn: document.getElementById('saveConfigBtn')
   };
+
+  function syncCameraForDevice() {
+    if (!arena3d || !arena3d.camera) return;
+    if (state.deviceMode === 'mobile') {
+      const isPortrait = window.innerWidth < window.innerHeight;
+      arena3d.camera.fov = isPortrait ? 64 : 48;
+      arena3d.camTarget.set(isPortrait ? -0.35 : 0.0, isPortrait ? 0.35 : 1.4, -1.35);
+    } else {
+      arena3d.camera.fov = 44;
+      arena3d.camTarget.set(0.0, 1.9, -1.35);
+    }
+    arena3d.camera.updateProjectionMatrix();
+    arena3d._updateCameraPos(0, 0);
+  }
+
+  function applyDeviceMode(mode) {
+    state.deviceMode = mode === 'mobile' ? 'mobile' : 'desktop';
+    document.body.classList.toggle('is-mobile-ui', state.deviceMode === 'mobile');
+    if (el.appShell) el.appShell.dataset.device = state.deviceMode;
+    if (el.deviceSelector) {
+      el.deviceSelector.querySelectorAll('.device-card').forEach((card) => {
+        card.classList.toggle('is-selected', card.dataset.device === state.deviceMode);
+      });
+    }
+    if (el.switchDeviceBtn) {
+      el.switchDeviceBtn.textContent =
+        state.deviceMode === 'mobile' ? 'Giao diện: Điện thoại' : 'Giao diện: Máy tính';
+    }
+    syncCameraForDevice();
+    arena3d.resize();
+  }
 
   function currentDungeon() {
     return DUNGEONS[state.dungeonIdx];
@@ -189,6 +226,7 @@
     const safeId = state.studentId.replace(/[^a-zA-Z0-9_-]/g, '_') || state.sessionUid;
     const payload = {
       studentId: state.studentId,
+      deviceMode: state.deviceMode,
       learningMode: state.learningMode,
       dungeonIdx: state.dungeonIdx,
       totalScore: state.dungeonScores.reduce((a, b) => a + b, 0),
@@ -589,14 +627,14 @@
       const pPrompt = isIntro ? en.intro.poePrompt : en.poePrompt;
       const pOpts = isIntro ? en.intro.poeOptions : en.poeOptions;
       const actionHints = {
-        coulomb_mirror: 'Hãy thay đổi Môi trường (chọn Nước cất) hoặc kéo Khoảng cách r ở bảng ĐIỀU KHIỂN bên phải để quan sát thí nghiệm!',
-        field_phantom: 'Hãy đổi Điện tích thử q (sang −2 nC hoặc 0) hoặc kéo Khoảng cách r ở bảng ĐIỀU KHIỂN bên phải để quan sát!',
-        superposition_knight: 'Hãy kéo Vị trí đầu dò M vào khoảng −3 đến +3 cm ở bảng ĐIỀU KHIỂN bên phải để quan sát!',
-        trajectory_gunner: 'Hãy đặt Bản trên (+) và kéo tăng Hiệu điện thế U ở bảng ĐIỀU KHIỂN bên phải sao cho tia electron lọt vào vòng bia xanh!',
-        sophos_capacitor: 'Hãy giữ Ngắt K và kéo Khoảng cách d hoặc đổi Điện môi ở bảng ĐIỀU KHIỂN bên phải để quan sát!'
+        coulomb_mirror: 'Hãy thay đổi Môi trường (chọn Nước cất) hoặc kéo Khoảng cách r ở bảng ĐIỀU KHIỂN để quan sát thí nghiệm!',
+        field_phantom: 'Hãy đổi Điện tích thử q (sang −2 nC hoặc 0) hoặc kéo Khoảng cách r ở bảng ĐIỀU KHIỂN để quan sát!',
+        superposition_knight: 'Hãy kéo Vị trí đầu dò M vào khoảng −3 đến +3 cm ở bảng ĐIỀU KHIỂN để quan sát!',
+        trajectory_gunner: 'Hãy đặt Bản trên (+) và kéo tăng Hiệu điện thế U ở bảng ĐIỀU KHIỂN sao cho tia electron lọt vào vòng bia xanh!',
+        sophos_capacitor: 'Hãy giữ Ngắt K và kéo Khoảng cách d hoặc đổi Điện môi ở bảng ĐIỀU KHIỂN để quan sát!'
       };
       const needsSimNow = state.poeChoice !== null && !en.requireParams(state.simParams);
-      const actionHintText = actionHints[en.id] || 'Hãy thay đổi thông số ở bảng ĐIỀU KHIỂN bên phải để quan sát thí nghiệm!';
+      const actionHintText = actionHints[en.id] || 'Hãy thay đổi thông số ở bảng ĐIỀU KHIỂN để quan sát thí nghiệm!';
       dock.innerHTML = `
         <div class="dock-top">
           <span class="dock-title">ĐỌC CÂU HỎI, THỰC NGHIỆM &amp; CHỌN ĐÁP ÁN</span>
@@ -630,7 +668,7 @@
             updateHud();
             toast(
               state.telemetry.poeCorrect
-                ? 'Chính xác! Hãy thay đổi môi trường hoặc thông số ở bảng ĐIỀU KHIỂN bên phải.'
+                ? 'Chính xác! Hãy thay đổi môi trường hoặc thông số ở bảng ĐIỀU KHIỂN.'
                 : 'Chưa đúng — hãy tự thay đổi thông số ở bảng ĐIỀU KHIỂN để kiểm chứng!',
               !state.telemetry.poeCorrect
             );
@@ -969,7 +1007,7 @@
         setTimeout(() => audio.playBossRoar(en.id), 340);
         state.enemyHp = 0;
         updateHud();
-        toast('HOÀN HẢO! Đã hạ gục Sư Tử Chúa Tể!', false);
+        toast(`HOÀN HẢO! Đã hạ gục ${en.name}!`, false);
         setTimeout(() => showDungeonResult(true), 1550);
       },
       () => {
@@ -1299,6 +1337,54 @@
   }
 
   /* ==================== SỰ KIỆN GIAO DIỆN ==================== */
+  if (el.deviceSelector) {
+    el.deviceSelector.querySelectorAll('.device-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        audio.playSwitch();
+        applyDeviceMode(card.dataset.device);
+      });
+    });
+  }
+  if (el.switchDeviceBtn) {
+    el.switchDeviceBtn.addEventListener('click', () => {
+      audio.playSwitch();
+      applyDeviceMode(state.deviceMode === 'mobile' ? 'desktop' : 'mobile');
+      toast(
+        state.deviceMode === 'mobile'
+          ? 'Đã chuyển sang giao diện Điện thoại'
+          : 'Đã chuyển sang giao diện Máy tính',
+        false
+      );
+    });
+  }
+  window.addEventListener('resize', () => {
+    if (state.deviceMode === 'mobile') syncCameraForDevice();
+  });
+
+  // Hỗ trợ vuốt 1 ngón trên điện thoại để xoay mô hình thí nghiệm 3D
+  const webglEl = document.getElementById('webglCanvas');
+  if (webglEl) {
+    let touchLastX = 0;
+    webglEl.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 1) touchLastX = e.touches[0].clientX;
+      },
+      { passive: true }
+    );
+    webglEl.addEventListener(
+      'touchmove',
+      (e) => {
+        if (state.deviceMode !== 'mobile' || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - touchLastX;
+        touchLastX = e.touches[0].clientX;
+        arena3d.autoRotate = false;
+        arena3d.simView.rotY += dx * 0.012;
+      },
+      { passive: true }
+    );
+  }
+
   if (el.menuBtn && el.pauseMenuModal) {
     el.menuBtn.addEventListener('click', () => {
       audio.playSwitch();
@@ -1355,6 +1441,7 @@
     }
     arena3d.autoRotate = false;
     arena3d.resetCamera();
+    syncCameraForDevice();
     el.introModal.classList.add('hidden');
     startDungeon(state.dungeonIdx);
   });
@@ -1377,7 +1464,10 @@
     });
   });
 
-  el.resetCamBtn.addEventListener('click', () => arena3d.resetCamera());
+  el.resetCamBtn.addEventListener('click', () => {
+    arena3d.resetCamera();
+    syncCameraForDevice();
+  });
 
   el.retryDungeonBtn.addEventListener('click', () => {
     el.resultModal.classList.add('hidden');
@@ -1441,6 +1531,11 @@
   // Hỗ trợ tham số URL để chụp kiểm thử nhanh từng phụ bản
   const params = new URLSearchParams(window.location.hash.replace(/^#/, '') || window.location.search);
   if (params.get('mode') === 'intro') state.learningMode = 'intro';
+  if (params.get('device') === 'mobile' || params.get('device') === 'desktop') {
+    state.deviceMode = params.get('device');
+  }
+  applyDeviceMode(state.deviceMode);
+
   const dParam = parseInt(params.get('dungeon') || '0', 10);
   const eParam = parseInt(params.get('enemy') || '0', 10);
   startDungeon(!Number.isNaN(dParam) && dParam >= 0 && dParam <= 2 ? dParam : 0);
