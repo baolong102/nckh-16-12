@@ -119,8 +119,30 @@ sub, sup {
   left: 14px;
   z-index: 18;
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.hud-left-row {
+  display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.hud-teacher-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 5px 10px;
+  font-size: 11px;
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #FDE68A;
+}
+
+.hud-teacher-btn:hover {
+  border-color: #FBBF24;
+  background: rgba(45, 34, 12, 0.9);
+  color: #FEF3C7;
 }
 
 .hud-top-right {
@@ -2135,6 +2157,7 @@ body.is-mobile-ui .app-shell {
 body.is-mobile-ui .hud-top-left {
   top: 8px;
   left: 8px;
+  gap: 4px;
 }
 
 body.is-mobile-ui .hud-top-right {
@@ -2149,12 +2172,17 @@ body.is-mobile-ui .score-pill {
   font-size: 11px;
 }
 
+body.is-mobile-ui .hud-teacher-btn {
+  padding: 4px 8px;
+  font-size: 10.5px;
+}
+
 body.is-mobile-ui .uni-floating-badge {
   display: none;
 }
 
 body.is-mobile-ui .arena-toast {
-  top: 88px;
+  top: 112px;
   white-space: normal;
   max-width: calc(100vw - 24px);
   text-align: center;
@@ -2175,7 +2203,7 @@ body.is-mobile-ui .arena-layout {
   flex-direction: column;
   justify-content: flex-end;
   gap: 6px;
-  padding: 94px 8px 8px;
+  padding: 118px 8px 8px;
   pointer-events: none;
 }
 
@@ -2185,7 +2213,7 @@ body.is-mobile-ui .viewport-col {
 
 body.is-mobile-ui .combat-hud {
   position: fixed;
-  top: 44px;
+  top: 68px;
   left: 8px;
   right: 8px;
   z-index: 16;
@@ -2290,11 +2318,11 @@ body.is-mobile-ui .poe-btn {
 
 body.is-mobile-ui .law-drawer {
   position: fixed;
-  top: 48px;
+  top: 68px;
   left: 8px;
   right: 8px;
   width: auto;
-  max-height: calc(100dvh - 120px);
+  max-height: calc(100dvh - 140px);
   padding: 12px 14px;
   z-index: 40;
 }
