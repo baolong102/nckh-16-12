@@ -18,7 +18,7 @@
   const state = {
     studentId: '',
     deviceMode: isLikelyMobile ? 'mobile' : 'desktop', // 'desktop' | 'mobile'
-    learningMode: 'intro', // 'intro' (Mở đầu bài học) | 'review' (Củng cố sau bài học)
+    learningMode: 'intro', // 'intro' (Mở đầu bài học) | 'review' (Củng cố sau bài học) | 'teacher'
     sessionUid: 'S_' + Date.now().toString(36).toUpperCase(),
     dungeonIdx: 0,
     enemyIdx: 0,
@@ -114,6 +114,10 @@
     introModal: document.getElementById('introModal'),
     deviceSelector: document.getElementById('deviceSelector'),
     modeSelector: document.getElementById('modeSelector'),
+    studentFieldRow: document.getElementById('studentFieldRow'),
+    teacherPassRow: document.getElementById('teacherPassRow'),
+    teacherPassInput: document.getElementById('teacherPassInput'),
+    teacherPassError: document.getElementById('teacherPassError'),
     studentIdInput: document.getElementById('studentIdInput'),
     startGameBtn: document.getElementById('startGameBtn'),
 
@@ -851,7 +855,6 @@
   function applyPlayerDamage(amount, reasonMsg) {
     state.playerHp = Math.max(0, state.playerHp - amount);
     arena3d.spawnAttackBeam(false);
-    // Không phát lại tiếng gầm Boss như khi đánh đúng; chỉ phát tiếng bị đánh trúng mất máu ("ựa!")
     setTimeout(() => {
       showFloatingDamage(`−${amount} HP`, true);
       if (typeof audio.playHeroHurt === 'function') audio.playHeroHurt();
@@ -875,7 +878,6 @@
     state.comboAttempts += 1;
 
     if (state.selectedLawId === en.correctLawId) {
-      // Đánh trúng Chí Mạng!
       if (state.comboAttempts === 1) state.telemetry.comboFirstTry = true;
       arena3d.spawnAttackBeam(true);
       showFloatingDamage('−100 HP (CHÍ MẠNG!)', false);
@@ -886,7 +888,6 @@
       state.enemyHp = Math.max(0, state.enemyHp - dmg);
 
       if (en.enrage && state.enemyHp > 0 && state.enemyHp <= 100) {
-        // Kích hoạt PHA 4 HÓA CUỒNG của Boss!
         state.isEnraged = true;
         state.phase = 4;
         state.ammoReady = false;
@@ -906,7 +907,6 @@
         setTimeout(advanceAfterEnemyDefeated, 1550);
       }
     } else {
-      // Ghép sai định luật -> Kích hoạt Boss Phản Biện Thích Ứng (Đúng sống tiếp, Sai mất HP / thua!)
       state.telemetry.bossErrors += 1;
       openBossTauntDialog(en);
     }
@@ -1064,7 +1064,6 @@
     let tc3 = t.poeCorrect && t.simRuns >= 2 ? 4 : t.simRuns >= 2 ? 3 : t.simRuns >= 1 ? 2 : 1;
     let tc4 = t.comboFirstTry && (state.dungeonIdx < 2 || t.enrageCleared) ? 4 : t.comboFirstTry ? 3 : 2;
 
-    // Chống nhiễu dữ liệu thử-sai: nếu dùng gợi ý mức >=2, chơi lại hoặc bấm nhanh < 2.5s -> hạ trần điểm Rubric
     if (t.hintsUsed >= 2 || t.retries > 0 || t.fastGuesses > 0) {
       tc1 = Math.min(tc1, 3);
       tc2 = Math.min(tc2, 2);
@@ -1103,7 +1102,6 @@
       );
     }
 
-    // Lưu bản ghi đầy đủ của Phụ bản này (không ghi đè mất PB trước)
     const rub = computeRubricLevels();
     const logRow = {
       sessionUid: state.sessionUid,
@@ -1128,7 +1126,6 @@
 
     saveProgressToStorage();
 
-    // Tự động đẩy dữ liệu lên Google Sheets / Firebase Webhook nếu Giáo viên đã cấu hình URL
     const webhookUrl = getApiKey();
     if (webhookUrl && webhookUrl.startsWith('http')) {
       fetch(webhookUrl, {
@@ -1408,10 +1405,52 @@
     el.modeSelector.querySelectorAll('.mode-card').forEach((card) => {
       card.addEventListener('click', () => {
         audio.playSwitch();
-        state.learningMode = card.dataset.mode === 'intro' ? 'intro' : 'review';
+        const m = card.dataset.mode;
+        state.learningMode = m === 'teacher' ? 'teacher' : m === 'review' ? 'review' : 'intro';
         el.modeSelector.querySelectorAll('.mode-card').forEach((c) => c.classList.toggle('is-selected', c === card));
+
+        const isTeacher = state.learningMode === 'teacher';
+        if (el.studentFieldRow) el.studentFieldRow.classList.toggle('hidden', isTeacher);
+        if (el.teacherPassRow) el.teacherPassRow.classList.toggle('hidden', !isTeacher);
+        if (el.teacherPassError) el.teacherPassError.style.display = 'none';
+        el.startGameBtn.textContent = isTeacher ? 'MỞ BẢNG THỐNG KÊ' : 'BẮT ĐẦU CHƠI';
+        if (isTeacher && el.teacherPassInput) {
+          el.teacherPassInput.value = '';
+          el.teacherPassInput.style.borderColor = '';
+          el.teacherPassInput.focus();
+        }
         updateHud();
       });
+    });
+  }
+
+  function submitTeacherPassword() {
+    const pass = (el.teacherPassInput ? el.teacherPassInput.value : '').trim();
+    if (pass === '13579') {
+      audio.playHit();
+      if (el.teacherPassError) el.teacherPassError.style.display = 'none';
+      sessionStorage.setItem('eq_teacher_auth', '13579');
+      window.open('thongke.html?auth=13579', '_blank');
+    } else {
+      audio.playDamage();
+      if (el.teacherPassError) {
+        el.teacherPassError.textContent = 'Mật khẩu sai, vui lòng thử lại.';
+        el.teacherPassError.style.display = 'block';
+      }
+      if (el.teacherPassInput) {
+        el.teacherPassInput.style.borderColor = '#EF4444';
+        el.teacherPassInput.focus();
+        el.teacherPassInput.select();
+      }
+    }
+  }
+
+  if (el.teacherPassInput) {
+    el.teacherPassInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitTeacherPassword();
+      }
     });
   }
 
@@ -1427,6 +1466,10 @@
   }
 
   el.startGameBtn.addEventListener('click', () => {
+    if (state.learningMode === 'teacher') {
+      submitTeacherPassword();
+      return;
+    }
     const rawId = (el.studentIdInput.value || '').trim();
     if (!rawId) {
       el.studentIdInput.focus();
@@ -1473,7 +1516,6 @@
     el.resultModal.classList.add('hidden');
     state.telemetry.retries += 1;
     if (window.GameDB) window.GameDB.recordReplay();
-    // Checkpoint theo từng quái: giữ nguyên state.enemyIdx để không bắt đánh lại Quái 1 nếu đã qua!
     startDungeon(state.dungeonIdx, state.enemyIdx);
   });
 
@@ -1487,7 +1529,6 @@
     el.soundBtn.textContent = audio.enabled ? 'Âm thanh' : 'Đã tắt tiếng';
   });
 
-  // Cổng Giáo Viên ẩn: mở bằng phím tắt Ctrl + Shift + G hoặc nhấp đúp vào nhãn VẬT LÝ 11 · 3D
   function openTeacherPortal() {
     if (el.firebaseUrlInput) el.firebaseUrlInput.value = getFirebaseUrl();
     el.apiKeyInput.value = getApiKey();
@@ -1528,7 +1569,6 @@
     el.configModal.classList.add('hidden');
   });
 
-  // Hỗ trợ tham số URL để chụp kiểm thử nhanh từng phụ bản
   const params = new URLSearchParams(window.location.hash.replace(/^#/, '') || window.location.search);
   if (params.get('mode') === 'intro') state.learningMode = 'intro';
   if (params.get('device') === 'mobile' || params.get('device') === 'desktop') {
@@ -1571,4 +1611,4 @@
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
-})();
+})(); 
