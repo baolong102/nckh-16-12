@@ -18,7 +18,7 @@
   const state = {
     studentId: '',
     deviceMode: isLikelyMobile ? 'mobile' : 'desktop', // 'desktop' | 'mobile'
-    learningMode: 'intro', // 'intro' (Mở đầu bài học) | 'review' (Củng cố sau bài học) | 'teacher'
+    learningMode: 'intro', // 'intro' (Mở đầu bài học) | 'review' (Củng cố sau bài học)
     sessionUid: 'S_' + Date.now().toString(36).toUpperCase(),
     dungeonIdx: 0,
     enemyIdx: 0,
@@ -107,6 +107,12 @@
     soundBtn: document.getElementById('soundBtn'),
     labBadgeBtn: document.querySelector('.lab-badge'),
     menuBtn: document.getElementById('menuBtn'),
+    teacherStatsBtn: document.getElementById('teacherStatsBtn'),
+    teacherAuthModal: document.getElementById('teacherAuthModal'),
+    closeTeacherAuthBtn: document.getElementById('closeTeacherAuthBtn'),
+    confirmTeacherPassBtn: document.getElementById('confirmTeacherPassBtn'),
+    teacherPassInput: document.getElementById('teacherPassInput'),
+    teacherPassError: document.getElementById('teacherPassError'),
     pauseMenuModal: document.getElementById('pauseMenuModal'),
     closePauseMenuBtn: document.getElementById('closePauseMenuBtn'),
     lawDrawerBtn: document.getElementById('lawDrawerBtn'),
@@ -116,10 +122,6 @@
     introModal: document.getElementById('introModal'),
     deviceSelector: document.getElementById('deviceSelector'),
     modeSelector: document.getElementById('modeSelector'),
-    studentFieldRow: document.getElementById('studentFieldRow'),
-    teacherPassRow: document.getElementById('teacherPassRow'),
-    teacherPassInput: document.getElementById('teacherPassInput'),
-    teacherPassError: document.getElementById('teacherPassError'),
     studentIdInput: document.getElementById('studentIdInput'),
     startGameBtn: document.getElementById('startGameBtn'),
 
@@ -1459,23 +1461,24 @@
     el.modeSelector.querySelectorAll('.mode-card').forEach((card) => {
       card.addEventListener('click', () => {
         audio.playSwitch();
-        const m = card.dataset.mode;
-        state.learningMode = m === 'teacher' ? 'teacher' : m === 'review' ? 'review' : 'intro';
+        state.learningMode = card.dataset.mode === 'intro' ? 'intro' : 'review';
         el.modeSelector.querySelectorAll('.mode-card').forEach((c) => c.classList.toggle('is-selected', c === card));
-
-        const isTeacher = state.learningMode === 'teacher';
-        if (el.studentFieldRow) el.studentFieldRow.classList.toggle('hidden', isTeacher);
-        if (el.teacherPassRow) el.teacherPassRow.classList.toggle('hidden', !isTeacher);
-        if (el.teacherPassError) el.teacherPassError.style.display = 'none';
-        el.startGameBtn.textContent = isTeacher ? 'MỞ BẢNG THỐNG KÊ' : 'BẮT ĐẦU CHƠI';
-        if (isTeacher && el.teacherPassInput) {
-          el.teacherPassInput.value = '';
-          el.teacherPassInput.style.borderColor = '';
-          el.teacherPassInput.focus();
-        }
         updateHud();
       });
     });
+  }
+
+  function openTeacherAuthModal() {
+    audio.playSwitch();
+    if (el.teacherPassError) el.teacherPassError.style.display = 'none';
+    if (el.teacherPassInput) {
+      el.teacherPassInput.value = '';
+      el.teacherPassInput.style.borderColor = '';
+    }
+    if (el.teacherAuthModal) {
+      el.teacherAuthModal.classList.remove('hidden');
+      if (el.teacherPassInput) setTimeout(() => el.teacherPassInput.focus(), 50);
+    }
   }
 
   function submitTeacherPassword() {
@@ -1483,6 +1486,7 @@
     if (pass === '13579') {
       audio.playHit();
       if (el.teacherPassError) el.teacherPassError.style.display = 'none';
+      if (el.teacherAuthModal) el.teacherAuthModal.classList.add('hidden');
       sessionStorage.setItem('eq_teacher_auth', '13579');
       window.open('thongke.html?auth=13579', '_blank');
     } else {
@@ -1499,6 +1503,15 @@
     }
   }
 
+  if (el.teacherStatsBtn) {
+    el.teacherStatsBtn.addEventListener('click', openTeacherAuthModal);
+  }
+  if (el.closeTeacherAuthBtn && el.teacherAuthModal) {
+    el.closeTeacherAuthBtn.addEventListener('click', () => el.teacherAuthModal.classList.add('hidden'));
+  }
+  if (el.confirmTeacherPassBtn) {
+    el.confirmTeacherPassBtn.addEventListener('click', submitTeacherPassword);
+  }
   if (el.teacherPassInput) {
     el.teacherPassInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -1520,10 +1533,6 @@
   }
 
   el.startGameBtn.addEventListener('click', () => {
-    if (state.learningMode === 'teacher') {
-      submitTeacherPassword();
-      return;
-    }
     const rawId = (el.studentIdInput.value || '').trim();
     if (!rawId) {
       el.studentIdInput.focus();
