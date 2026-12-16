@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thống Kê Thực Nghiệm — ELECTRO-QUEST 3D</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0B111A; color: #F1F5F9; font-family: 'Be Vietnam Pro', sans-serif; padding: 20px; }
+    .wrap { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: #141E2B; border: 1px solid rgba(56,189,248,0.3); padding: 14px 18px; border-radius: 10px; }
+    .head h1 { font-size: 18px; color: #38BDF8; }
+    .head small { color: #94A3B8; display: block; margin-top: 2px; }
+    .btns { display: flex; gap: 8px; }
+    button { background: #1E293B; color: #F8FAFC; border: 1px solid rgba(148,163,184,0.35); padding: 8px 14px; border-radius: 7px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    button.primary { background: #0284C7; border-color: #38BDF8; }
+    table { width: 100%; border-collapse: collapse; background: #141E2B; border-radius: 10px; overflow: hidden; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    th { background: #1B2738; color: #94A3B8; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .ok { color: #34D399; font-weight: 700; }
+    .warn { color: #FBBF24; font-weight: 700; }
+    .bad { color: #F87171; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>BẢNG THEO DÕI TIẾN TRÌNH HỌC SINH — ELECTRO-QUEST 3D</h1>
+        <small>Trường Đại học Sư phạm Huế — Khoa Vật Lý · Dữ liệu trực tiếp từ Firebase Realtime Database</small>
+      </div>
+      <div class="btns">
+        <button type="button" onclick="loadData()">Tải lại dữ liệu</button>
+        <button type="button" class="primary" onclick="exportCsv()">Xuất Excel (.csv)</button>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Mã / Tên HS</th>
+          <th>Chế độ</th>
+          <th>Trạng thái</th>
+          <th>Điểm</th>
+          <th>HP</th>
+          <th>Thời gian (s)</th>
+          <th>Điểm mạnh / Yếu (Bài 16–21)</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="7">Đang tải dữ liệu từ Firebase...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const DB_URL = "https://vatly11-hue-default-rtdb.asia-southeast1.firebasedatabase.app";
+    let rowsCache = [];
+
+    async function loadData() {
+      const tb = document.getElementById("tbody");
+      try {
+        const [sumRes, stuRes] = await Promise.all([
+          fetch(`${DB_URL}/summary.json`).then(r => r.json()),
+          fetch(`${DB_URL}/students.json`).then(r => r.json())
+        ]);
+        const summaries = sumRes ? Object.values(sumRes) : [];
+        const students = stuRes || {};
+        rowsCache = summaries.sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
+
+        if (!rowsCache.length) {
+          tb.innerHTML = '<tr><td colspan="7">Chưa có dữ liệu phiên chơi nào trên Firebase.</td></tr>';
+          return;
+        }
+
+        tb.innerHTML = rowsCache.map((s) => {
+          const safeId = String(s.student_id || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+          const stu = students[safeId] || {};
+          const m = stu.mastery || {};
+          const masteryText = Object.values(m).map((item) => {
+            const tot = (item.ok || 0) + (item.err || 0);
+            if (!tot) return null;
+            const pct = Math.round((item.ok / tot) * 100);
+            return `${item.label.split(":")[0]}: ${pct}%`;
+          }).filter(Boolean).join(" | ") || "Đang cập nhật";
+
+          const stCls = s.completion_status === "completed" ? "ok" : s.completion_status === "playing" ? "warn" : "bad";
+          return `<tr>
+            <td><b>${s.student_id || "—"}</b></td>
+            <td>${s.class_group || "—"}</td>
+            <td class="${stCls}">${s.completion_status || "—"}</td>
+            <td class="mono">${s.score ?? 0}</td>
+            <td class="mono">${s.hp_remaining ?? 100}</td>
+            <td class="mono">${s.total_duration ?? 0}</td>
+            <td>${masteryText}</td>
+          </tr>`;
+        }).join("");
+      } catch (err) {
+        tb.innerHTML = `<tr><td colspan="7" class="bad">Không thể đọc Firebase (kiểm tra đã Publier Rules .read: true chưa).</td></tr>`;
+      }
+    }
+
+    function exportCsv() {
+      if (!rowsCache.length) return;
+      const header = ["session_id", "student_id", "mode", "status", "score", "hp_remaining", "duration_sec", "drop_off_point"];
+      const lines = [header.join(",")];
+      rowsCache.forEach((r) => {
+        lines.push([r.session_id, `"${r.student_id || ""}"`, r.class_group, r.completion_status, r.score ?? 0, r.hp_remaining ?? 100, r.total_duration ?? 0, r.drop_off_point || ""].join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "thongke_electro_quest.csv";
+      a.click();
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

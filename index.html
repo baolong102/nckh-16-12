@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELECTRO-QUEST 3D — Đấu Trường Tĩnh Điện</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="app-shell" id="appShell" data-theme="boss-1">
+    <!-- Nút Menu / Tạm dừng góc trên trái -->
+    <div class="hud-top-left">
+      <button type="button" class="hud-pill-btn" id="menuBtn" title="Mở Menu / Chọn màn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>MENU</span>
+      </button>
+      <span class="lab-badge" title="Mở Cổng Giáo Viên (nhấp đúp)">VL11</span>
+    </div>
+
+    <!-- Thanh công cụ gọn góc trên phải -->
+    <div class="hud-top-right">
+      <div class="score-pill" title="Tổng điểm">
+        <span>ĐIỂM</span>
+        <strong id="totalScoreVal">0</strong>
+      </div>
+      <button type="button" class="hud-pill-btn" id="lawDrawerBtn" title="Mở Sổ tay Công thức">Công thức</button>
+      <button type="button" class="hud-pill-btn" id="scaffoldBtn" title="Xem gợi ý & Kiến thức SGK">Gợi ý</button>
+    </div>
+
+    <!-- Nhãn đơn vị nằm giữa thanh Điểm/Công thức/Gợi ý và bảng Thông số đo -->
+    <div class="uni-floating-badge">Trường Đại học Sư phạm Huế — Khoa Vật Lý</div>
+
+    <!-- Không gian 3D tràn toàn màn hình 100vw x 100vh -->
+    <main class="arena-layout">
+      <section class="viewport-col">
+        <!-- Boss & Player HUD nổi trên cùng với thanh máu vát chéo -->
+        <div class="combat-hud">
+          <div class="fighter-card fighter-card--player">
+            <div class="fighter-head">
+              <span class="fighter-title-wrap">
+                <svg class="fighter-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span class="fighter-role" id="playerIdTag">CHIẾN BINH</span>
+              </span>
+              <span class="hp-num" id="playerHpText">100 / 100 HP</span>
+            </div>
+            <div class="hp-track hp-track--skew">
+              <div class="hp-delay hp-delay--player" id="playerHpDelay" style="width:100%"></div>
+              <div class="hp-fill hp-fill--player" id="playerHpBar" style="width:100%"></div>
+            </div>
+          </div>
+
+          <div class="phase-pill" id="phasePill">BƯỚC 1: QUAN SÁT</div>
+
+          <div class="fighter-card fighter-card--enemy" id="enemyCardHud">
+            <div class="fighter-head">
+              <span class="hp-num" id="enemyHpText">100 / 100 HP</span>
+              <span class="fighter-title-wrap">
+                <span class="fighter-role" id="enemyNameTag">KHỦNG LONG BẠO CHÚA</span>
+                <svg class="fighter-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2"><path d="M4 15s1-4 4-6c2-1.5 5-2 8-1l4 2-2 3 2 2-5 1-3 3H7l-3-4z"/><circle cx="13.5" cy="9.5" r="1" fill="#F87171"/></svg>
+              </span>
+            </div>
+            <div class="hp-track hp-track--skew">
+              <div class="hp-delay hp-delay--enemy" id="enemyHpDelay" style="width:100%"></div>
+              <div class="hp-fill hp-fill--enemy" id="enemyHpBar" style="width:100%"></div>
+            </div>
+            <div class="shield-row" id="enemyShieldRow">
+              <span class="shield-tag">LÁ CHẮN</span>
+              <span class="shield-pip is-on"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Khung Canvas 3D Three.js tràn 100vw x 100vh -->
+        <div class="stage-3d" id="stage3dWrap">
+          <canvas id="webglCanvas"></canvas>
+          <div class="arena-toast hidden" id="arenaToast"></div>
+        </div>
+
+        <!-- Bảng lệnh chiến đấu nổi dưới cùng -->
+        <div class="phase-dock" id="phaseDock"></div>
+      </section>
+
+      <!-- Khay điều khiển nổi nhỏ gọn bên phải -->
+      <aside class="sidebar-col">
+        <div class="panel-block">
+          <div class="panel-head">
+            <span>THÔNG SỐ ĐO</span>
+            <span class="live-dot">TRỰC TIẾP</span>
+          </div>
+          <div class="sensor-grid" id="sensorGrid"></div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-head">
+            <span>ĐIỀU KHIỂN</span>
+          </div>
+          <div class="sim-controls" id="simControls"></div>
+          <button type="button" class="run-sim-btn" id="runSimBtn">ĐẶT LẠI THÍ NGHIỆM</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Ngăn kéo Sổ tay Công thức (bật khi cần hoặc khi ghép định luật) -->
+    <div class="law-drawer hidden" id="lawDrawer">
+      <div class="panel-block panel-block--cards">
+        <div class="panel-head">
+          <span>SỔ TAY CÔNG THỨC</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="ammo-status" id="ammoStatusBadge">Chưa đo</span>
+            <button type="button" class="close-x-btn" id="closeLawDrawerBtn">Đóng</button>
+          </div>
+        </div>
+
+        <div class="ammo-slot is-empty" id="ammoCardSlot">
+          <span class="ammo-tag">NỀN TẢNG KIẾN THỨC VẬT LÝ</span>
+          <p class="ammo-text" id="ammoCardText">Chỉnh thông số ở bảng Điều khiển để đo trực tiếp.</p>
+        </div>
+
+        <div class="law-deck" id="lawDeck"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu Tạm dừng / Chọn Màn / Cài đặt (ẩn vào góc trên trái khi vào trận) -->
+  <div class="modal-backdrop hidden" id="pauseMenuModal">
+    <div class="modal-card">
+      <div class="dialog-head">
+        <span class="dialog-badge">MENU TRÒ CHƠI</span>
+        <button type="button" class="close-x-btn" id="closePauseMenuBtn">Tiếp tục</button>
+      </div>
+      <div class="intro-uni-row" style="margin-bottom:10px">
+        <span class="intro-uni-tag">Trường Đại học Sư phạm Huế — Khoa Vật Lý</span>
+        <span class="mode-pill" id="activeModePill">Mở đầu</span>
+      </div>
+      <nav class="dungeon-tabs" id="dungeonTabs" aria-label="Màn chơi" style="margin-bottom:12px">
+        <button type="button" class="d-tab is-active" data-dungeon="0">Màn 1: Trường Tĩnh Điện</button>
+        <button type="button" class="d-tab is-locked" data-dungeon="1" title="Hoàn thành Màn 1 để mở khóa">Màn 2: Vectơ và Quỹ Đạo</button>
+        <button type="button" class="d-tab is-locked" data-dungeon="2" title="Hoàn thành Màn 2 để mở khóa">Màn 3: Tụ Điện</button>
+      </nav>
+      <div class="modal-actions modal-actions--split">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="secondary-btn" id="masteryBtn">Năng lực (Mạnh/Yếu)</button>
+          <button type="button" class="secondary-btn" id="soundBtn">Âm thanh</button>
+          <button type="button" class="secondary-btn" id="resetCamBtn">Đặt lại góc nhìn</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại Bắt đầu / Nhập mã học sinh & Chọn chế độ học -->
+  <div class="modal-backdrop modal-backdrop--intro" id="introModal">
+    <div class="modal-card modal-card--intro">
+      <div class="intro-uni-row">
+        <span class="eyebrow">ĐẤU TRƯỜNG TĨNH ĐIỆN</span>
+        <span class="intro-uni-tag">Trường Đại học Sư phạm Huế — Khoa Vật Lý</span>
+      </div>
+      <h2 class="modal-title">ELECTRO-QUEST</h2>
+      <p class="modal-desc">
+        Chọn chế độ học Vật lý 11 và nhập mã học sinh:
+      </p>
+
+      <div class="mode-selector" id="modeSelector">
+        <button type="button" class="mode-card is-selected" data-mode="intro">
+          <span class="mode-tag">TRƯỚC BUỔI HỌC</span>
+          <strong>Mở đầu bài học</strong>
+          <small>Quan sát 3D trực quan, chưa cần công thức.</small>
+        </button>
+        <button type="button" class="mode-card" data-mode="review">
+          <span class="mode-tag">SAU BUỔI HỌC</span>
+          <strong>Ôn tập &amp; Củng cố</strong>
+          <small>Thực nghiệm, ghép định luật &amp; phản biện.</small>
+        </button>
+      </div>
+
+      <div class="field-row">
+        <label for="studentIdInput">Họ tên hoặc Mã học sinh:</label>
+        <input type="text" id="studentIdInput" class="dark-input" placeholder="Ví dụ: 11A1_NguyenVanA" maxlength="28" autocomplete="off" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="primary-btn" id="startGameBtn">BẮT ĐẦU CHƠI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại Hồ sơ năng lực (Mạnh / Yếu theo chuyên đề) -->
+  <div class="modal-backdrop hidden" id="masteryModal">
+    <div class="modal-card">
+      <div class="dialog-head">
+        <span class="dialog-badge">THEO DÕI TIẾN TRÌNH HỌC TẬP (MẠNH / YẾU)</span>
+        <button type="button" class="close-x-btn" id="closeMasteryBtn">Đóng</button>
+      </div>
+      <p class="modal-desc" id="masterySummaryText" style="margin-bottom:10px">
+        Dữ liệu tự động cập nhật theo từng câu trả lời và đồng bộ trực tiếp lên Firebase (nếu giáo viên đã cấu hình).
+      </p>
+      <div class="mastery-list" id="masteryList"></div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại Gợi ý Kỹ thuật -->
+  <div class="modal-backdrop hidden" id="dialogModal">
+    <div class="modal-card" id="dialogCard">
+      <div class="dialog-head">
+        <span class="dialog-badge" id="dialogBadge">CỐ VẤN KỸ THUẬT</span>
+        <button type="button" class="close-x-btn" id="closeDialogBtn">Đóng</button>
+      </div>
+      <div class="dialog-quote" id="dialogQuote"></div>
+      <div class="dialog-body" id="dialogBody"></div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại Tổng kết trận / Thắng hoặc Thua -->
+  <div class="modal-backdrop hidden" id="resultModal">
+    <div class="modal-card modal-card--result">
+      <div class="eyebrow" id="resultEyebrow">KẾT QUẢ PHỤ BẢN</div>
+      <h2 class="modal-title" id="resultTitle">Hoàn thành Phụ bản</h2>
+      <div class="result-stats" id="resultStats"></div>
+      <div class="rubric-preview" id="rubricPreview"></div>
+      <div class="modal-actions modal-actions--split">
+        <button type="button" class="secondary-btn" id="retryDungeonBtn">Thử thách lại</button>
+        <button type="button" class="primary-btn" id="nextDungeonBtn">Sang Phụ bản tiếp theo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cổng Quản Trị Giáo Viên (Ẩn khỏi giao diện học sinh — Mở bằng Ctrl+Shift+G) -->
+  <div class="modal-backdrop hidden" id="configModal">
+    <div class="modal-card">
+      <div class="eyebrow">CỔNG GIÁO VIÊN &amp; NGHIÊN CỨU (CHỈ DÀNH CHO GV)</div>
+      <h2 class="modal-title">Quản Trị Thực Nghiệm &amp; Xuất Dữ Liệu</h2>
+      <p class="config-note" style="font-size:13px;color:#92A4BA;margin-bottom:10px">
+        Chế độ chuẩn: Vận hành bằng Bộ chẩn đoán ràng buộc vật lý (Rule-based) đảm bảo không sai lệch kiến thức. Để chấm tự luận mở bằng LLM (Gemini) mà không lộ khóa trên máy học sinh, hãy điền URL Backend Proxy của trường hoặc khóa thử nghiệm.
+      </p>
+      <div class="field-row">
+        <label for="firebaseUrlInput">Firebase Realtime Database URL (Theo dõi tiến trình HS trực tuyến):</label>
+        <input type="text" id="firebaseUrlInput" class="dark-input" placeholder="https://ten-du-an-default-rtdb.firebaseio.com" autocomplete="off" />
+      </div>
+      <div class="field-row">
+        <label for="apiKeyInput">URL Proxy chấm tự luận / Khóa API thử nghiệm (Tùy chọn):</label>
+        <input type="password" id="apiKeyInput" class="dark-input" placeholder="https://your-proxy... hoặc API Key" autocomplete="off" />
+      </div>
+      <div class="modal-actions modal-actions--split" style="margin-bottom:10px">
+        <button type="button" class="secondary-btn" id="teacherUnlockBtn">Mở khóa cả 3 Phụ bản (Demo)</button>
+        <button type="button" class="primary-btn" id="teacherExportCsvBtn">Xuất Dữ Liệu Hành Vi (.csv)</button>
+      </div>
+      <div class="modal-actions modal-actions--split">
+        <button type="button" class="secondary-btn" id="clearKeyBtn">Dùng chế độ chuẩn</button>
+        <div class="right-btns">
+          <button type="button" class="secondary-btn" id="closeConfigBtn">Đóng</button>
+          <button type="button" class="primary-btn" id="saveConfigBtn">Lưu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="libs/three.min.js"></script>
+  <script src="boss-assets.js"></script>
+  <script src="scene-3d.js"></script>
+  <script src="electro-quest-data.js"></script>
+  <script src="telemetry.js"></script>
+  <script src="game.js"></script>
+<script>
+  // --- CODE TỰ ĐỘNG GỬI DỮ LIỆU VỀ FIREBASE ---
+  async function guiKetQuaLenFirebase(tenNguoiChoi, manChoi, diemSo, trangThai) {
+    const url = "https://vatly11-hue-default-rtdb.asia-southeast1.firebasedatabase.app/students.json";
+
+    const duLieu = {
+      ten: tenNguoiChoi || "Học sinh",
+      man: manChoi || "Màn 1",
+      diem: diemSo || 0,
+      trangThai: trangThai || "Đang chơi",
+      thoiGian: new Date().toLocaleString("vi-VN")
+    };
+
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(duLieu)
+      });
+      if (res.ok) {
+        console.log("Đã gửi lên Firebase thành công!", duLieu);
+      } else {
+        console.error("Firebase từ chối, mã lỗi:", res.status);
+      }
+    } catch (err) {
+      console.error("Lỗi mạng hoặc sai link Firebase:", err);
+    }
+  }
+</script>
+</body>
+</html>
