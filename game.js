@@ -381,7 +381,7 @@
     const p = overrideParams || state.simParams;
     const cells = [];
 
-      if (en.id === 'coulomb_mirror') {
+    if (en.id === 'coulomb_mirror') {
       const fRel = (144 / (p.epsilon * p.r * p.r)).toFixed(2);
       cells.push({ k: 'Khoảng cách $r$', v: `${Number(p.r).toFixed(1)} m` });
       cells.push({ k: 'Điện môi $\\varepsilon$', v: `${Math.round(p.epsilon)}` });
@@ -858,7 +858,7 @@
         sync3DAndSensors();
         renderSimControls();
         renderLawDeck();
-        toast('CHÍ MẠNG (−100 HP)! Boss Tiến sĩ Sophos HÓA CUỒNG đảo Khóa K!', true);
+        toast(`CHÍ MẠNG (−100 HP)! ${en.name} HÓA CUỒNG đảo Khóa K!`, true);
         updateHud();
         renderPhaseDock();
       } else if (state.enemyHp <= 0) {
