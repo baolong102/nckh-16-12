@@ -181,7 +181,7 @@
         Chọn chế độ học Vật lý 11 và nhập mã học sinh:
       </p>
 
-      <div class="mode-selector" id="modeSelector">
+      <div class="mode-selector" id="modeSelector" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
         <button type="button" class="mode-card is-selected" data-mode="intro">
           <span class="mode-tag">TRƯỚC BUỔI HỌC</span>
           <strong>Mở đầu bài học</strong>
@@ -192,11 +192,22 @@
           <strong>Ôn tập &amp; Củng cố</strong>
           <small>Thực nghiệm, ghép định luật &amp; phản biện.</small>
         </button>
+        <button type="button" class="mode-card" data-mode="teacher">
+          <span class="mode-tag">QUẢN LÝ LỚP</span>
+          <strong>Giáo viên</strong>
+          <small>Xem bảng thống kê tiến trình trực tuyến.</small>
+        </button>
       </div>
 
-      <div class="field-row">
+      <div class="field-row" id="studentFieldRow">
         <label for="studentIdInput">Họ tên hoặc Mã học sinh:</label>
         <input type="text" id="studentIdInput" class="dark-input" placeholder="Ví dụ: 11A1_NguyenVanA" maxlength="28" autocomplete="off" />
+      </div>
+
+      <div class="field-row hidden" id="teacherPassRow">
+        <label for="teacherPassInput">Mật khẩu Giáo viên:</label>
+        <input type="password" id="teacherPassInput" class="dark-input" placeholder="Nhập mật khẩu giáo viên..." maxlength="20" autocomplete="off" />
+        <small id="teacherPassError" style="color:#F87171;font-weight:600;display:none;">Mật khẩu sai, vui lòng thử lại.</small>
       </div>
 
       <div class="modal-actions">
