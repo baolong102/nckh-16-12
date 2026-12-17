@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảng Thống Kê Lớp Học — ELECTRO-QUEST Vật Lý 11</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080d16;
+      --card: #101827;
+      --card-2: #162236;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --bad: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .wrap { max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px;
+    }
+    .uni { font-size: 12px; color: var(--accent); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+    h1 { font-family: 'Chakra Petch', sans-serif; font-size: 22px; letter-spacing: 0.03em; margin-top: 2px; }
+    .sub { font-size: 12.5px; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input {
+      font-family: inherit; font-size: 13px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+      padding: 8px 12px; outline: none;
+    }
+    button { cursor: pointer; font-weight: 600; transition: all 0.16s ease; }
+    button:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8; color: #fff; }
+    .btn-ok { background: rgba(16, 185, 129, 0.18); border-color: rgba(52, 211, 153, 0.5); color: #6ee7b7; }
+    .btn-warn { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+
+    .filters {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px;
+    }
+    .filters label { font-size: 12px; color: var(--muted); margin-right: 4px; }
+    .live-badge {
+      margin-left: auto; font-size: 12px; color: var(--ok); display: inline-flex; align-items: center; gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val {
+      font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 700; margin-top: 4px; color: var(--accent);
+    }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .panel-title {
+      font-family: 'Chakra Petch', sans-serif; font-size: 15px; letter-spacing: 0.04em;
+      text-transform: uppercase; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      padding: 9px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.14); text-align: left; white-space: nowrap;
+    }
+    th {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+      background: rgba(15, 23, 42, 0.7); position: sticky; top: 0;
+    }
+    td.mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    td.wrap-cell { white-space: normal; min-width: 170px; max-width: 260px; }
+
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border); margin: 1px 2px;
+    }
+    .pill-ok { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.5); color: #6ee7b7; }
+    .pill-warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+    .pill-bad { background: rgba(239, 68, 68, 0.16); border-color: rgba(248, 113, 113, 0.55); color: #fca5a5; }
+    .pill-info { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+
+    .alert-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+    .alert-item {
+      background: rgba(239, 68, 68, 0.09); border: 1px solid rgba(248, 113, 113, 0.35);
+      border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center;
+    }
+    .bar-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 12.5px; gap: 8px; }
+    .bar-track { height: 9px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f59e0b, #ef4444); }
+    .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 18px; }
+
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #fff; color: #0f172a; padding: 8px; font-size: 11px; }
+      .no-print { display: none !important; }
+      header, .panel, .kpi { background: #fff; border: 1px solid #cbd5e1; color: #0f172a; box-shadow: none; break-inside: avoid; }
+      th { background: #f1f5f9; color: #334155; }
+      td, th { border-color: #cbd5e1; padding: 5px 6px; font-size: 10.5px; }
+      .kpi-val { color: #0369a1; font-size: 20px; }
+      .pill { border-color: #94a3b8; color: #0f172a; background: #f8fafc; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Cổng bảo vệ mật khẩu Giáo viên -->
+  <div id="authGate" class="no-print" style="position:fixed;inset:0;z-index:999;background:rgba(5,9,18,0.96);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;">
+    <div style="width:100%;max-width:380px;background:#101827;border:1px solid rgba(56,189,248,0.4);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+      <div style="font-size:11px;color:#38bdf8;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">CỔNG GIÁO VIÊN — BẢO MẬT DỮ LIỆU LỚP</div>
+      <h2 style="font-family:'Chakra Petch',sans-serif;font-size:20px;color:#f8fafc;">Xác thực quyền truy cập</h2>
+      <p style="font-size:13px;color:#94a3b8;">Vui lòng nhập mật khẩu giáo viên để xem bảng thống kê và xuất dữ liệu NCKH.</p>
+      <input type="password" id="gatePassInput" placeholder="Nhập mật khẩu giáo viên..." autocomplete="off" style="width:100%;padding:10px 12px;" />
+      <div id="gatePassErr" style="font-size:12px;color:#f87171;display:none;">Mật khẩu chưa chính xác. Vui lòng thử lại.</div>
+      <button type="button" id="gatePassBtn" class="btn-primary" style="padding:10px;">MỞ DASHBOARD LỚP HỌC</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="uni">Trường Đại học Sư phạm Huế — Khoa Vật Lý</div>
+        <h1>DASHBOARD THEO DÕI HỌC TẬP — ELECTRO-QUEST VẬT LÝ 11</h1>
+        <div class="sub" id="lastSyncText">Đang kết nối Firebase Realtime Database...</div>
+      </div>
+      <div class="actions no-print">
+        <button type="button" id="refreshBtn">Làm mới</button>
+        <button type="button" class="btn-ok" id="exportCsvBtn">Xuất CSV chi tiết (SPSS / Excel)</button>
+        <button type="button" class="btn-primary" id="printPdfBtn">In / Xuất Báo cáo 1 trang (PDF)</button>
+      </div>
+    </header>
+
+    <div class="filters no-print">
+      <div>
+        <label for="classFilter">Lớp:</label>
+        <select id="classFilter"><option value="ALL">Tất cả các lớp</option></select>
+      </div>
+      <div>
+        <label for="modeFilter">Chế độ:</label>
+        <select id="modeFilter">
+          <option value="ALL">Tất cả</option>
+          <option value="intro">Trước buổi học (Mở đầu)</option>
+          <option value="review">Sau buổi học (Củng cố)</option>
+        </select>
+      </div>
+      <div>
+        <label for="statusFilter">Trạng thái:</label>
+        <select id="statusFilter">
+          <option value="ALL">Tất cả</option>
+          <option value="completed">Hoàn thành</option>
+          <option value="playing">Đang chơi</option>
+          <option value="failed">Thua / Kẹt màn</option>
+          <option value="abandoned">Bỏ cuộc giữa chừng</option>
+        </select>
+      </div>
+      <div>
+        <label for="searchInput">Tìm HS:</label>
+        <input type="text" id="searchInput" placeholder="Nhập mã hoặc tên HS..." />
+      </div>
+      <span class="live-badge"><span class="dot"></span> Tự cập nhật 15 giây</span>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Tổng lượt học sinh</div>
+        <div class="kpi-val" id="kpiTotal">0</div>
+        <div class="kpi-sub" id="kpiCompleteSub">0 hoàn thành · 0 bỏ cuộc</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Điểm trung bình</div>
+        <div class="kpi-val" id="kpiAvgScore">0</div>
+        <div class="kpi-sub" id="kpiAvgTime">Thời gian TB: 00:00</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Đúng lần đầu (First-Try)</div>
+        <div class="kpi-val" id="kpiFirstTry" style="color:var(--ok)">0%</div>
+        <div class="kpi-sub" id="kpiExpBefore">Thực nghiệm trước khi trả lời: 0%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Học sinh cần chú ý</div>
+        <div class="kpi-val" id="kpiAlerts" style="color:var(--bad)">0</div>
+        <div class="kpi-sub">HP thấp, đoán mò, kẹt màn hoặc bỏ cuộc</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Cảnh báo học sinh cần hỗ trợ ngay</span>
+          <span class="pill pill-bad" id="alertCountBadge">0 cảnh báo</span>
+        </div>
+        <div class="alert-list" id="alertList"><div class="empty">Đang tải dữ liệu...</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>Phân bố lỗi sai phổ biến của lớp</span>
+          <span class="pill pill-warn">Top lỗi sai</span>
+        </div>
+        <div id="errorChart"><div class="empty">Chưa có log lỗi sai.</div></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Đối chiếu NCKH: Trước buổi học vs Sau buổi học</span>
+          <span class="pill pill-info">So sánh chế độ</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Chế độ học</th>
+                <th>Số lượt</th>
+                <th>Điểm TB</th>
+                <th>Phản hồi TB/câu</th>
+                <th>Đổi TS/câu</th>
+                <th>Vượt bẫy</th>
+              </tr>
+            </thead>
+            <tbody id="modeCompareBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>Tỷ lệ vượt bẫy sai lầm theo mức Mạnh / Yếu</span>
+          <span class="pill pill-ok">Tư duy phản biện</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mức năng lực</th>
+                <th>Số HS</th>
+                <th>Tỷ lệ vượt bẫy</th>
+                <th>Đổi TS trước chốt</th>
+                <th>Phản hồi TB</th>
+              </tr>
+            </thead>
+            <tbody id="tierCompareBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>Năng lực theo 5 chủ đề Vật lý 11 (Điện trường)</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Chủ đề kiến thức</th>
+              <th>Tổng lượt trả lời</th>
+              <th>Tỷ lệ đúng (%)</th>
+              <th>Đúng lần đầu (%)</th>
+              <th>Thời gian suy nghĩ TB</th>
+              <th>Thực nghiệm trước khi trả lời</th>
+              <th>Số lần dùng gợi ý</th>
+            </tr>
+          </thead>
+          <tbody id="topicTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>Bảng xếp hạng &amp; Chi tiết hành vi từng học sinh</span>
+        <span class="pill pill-info" id="studentCountBadge">0 học sinh</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Học sinh</th>
+              <th>Lớp</th>
+              <th>Chế độ</th>
+              <th>Trạng thái</th>
+              <th>Điểm</th>
+              <th>HP</th>
+              <th>Hoàn thành</th>
+              <th>Thời gian</th>
+              <th>First-Try</th>
+              <th>Thao tác TN</th>
+              <th>Đặt lại</th>
+              <th>Gợi ý</th>
+              <th>Think TB</th>
+              <th>Đổi TS/câu</th>
+              <th>Vượt bẫy</th>
+              <th>Mức</th>
+              <th>Engagement</th>
+              <th>Điểm dừng chi tiết</th>
+              <th>Thiết bị</th>
+              <th>Cảnh báo</th>
+            </tr>
+          </thead>
+          <tbody id="studentTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DB_URL = "https://vatly11-hue-default-rtdb.asia-southeast1.firebasedatabase.app";
+    let allSessions = [];
+    let allLogs = {};
+
+    const TOPIC_ORDER = [
+      { key: "coulomb", label: "Định luật Coulomb & Điện môi" },
+      { key: "field", label: "Cường độ điện trường E = F/|q|" },
+      { key: "superposition", label: "Nguyên lý chồng chất điện trường" },
+      { key: "trajectory", label: "Quỹ đạo hạt mang điện trong ĐT đều" },
+      { key: "capacitor", label: "Tụ điện & Năng lượng tụ điện" }
+    ];
+
+    function fmtDuration(sec) {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function fmtDateTime(ms) {
+      if (!ms) return "";
+      const d = new Date(ms);
+      return d.toLocaleString("vi-VN", { hour12: false });
+    }
+
+    function escHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function statusBadge(st) {
+      if (st === "completed") return '<span class="pill pill-ok">Hoàn thành</span>';
+      if (st === "playing") return '<span class="pill pill-info">Đang chơi</span>';
+      if (st === "failed") return '<span class="pill pill-bad">Thua / Kẹt</span>';
+      if (st === "abandoned") return '<span class="pill pill-warn">Bỏ cuộc</span>';
+      return `<span class="pill">${escHtml(st || "—")}</span>`;
+    }
+
+    async function loadData() {
+      try {
+        const [sumRes, logRes] = await Promise.all([
+          fetch(`${DB_URL}/summary.json`),
+          fetch(`${DB_URL}/logs.json`)
+        ]);
+        const sumObj = (await sumRes.json()) || {};
+        allLogs = (await logRes.json()) || {};
+        allSessions = Object.values(sumObj).filter(Boolean).sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
+
+        populateClassFilter();
+        renderAll();
+        document.getElementById("lastSyncText").textContent =
+          `Đã đồng bộ trực tiếp từ Firebase lúc ${new Date().toLocaleTimeString("vi-VN")} (${allSessions.length} phiên học)`;
+      } catch (err) {
+        document.getElementById("lastSyncText").textContent = "Lỗi kết nối Firebase: " + err.message;
+      }
+    }
+
+    function populateClassFilter() {
+      const sel = document.getElementById("classFilter");
+      const current = sel.value;
+      const classes = Array.from(new Set(allSessions.map((s) => s.class_group || "Chưa phân lớp"))).sort();
+      sel.innerHTML = '<option value="ALL">Tất cả các lớp</option>' +
+        classes.map((c) => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join("");
+      if (classes.includes(current)) sel.value = current;
+    }
+
+    function getFilteredSessions() {
+      const cls = document.getElementById("classFilter").value;
+      const mode = document.getElementById("modeFilter").value;
+      const status = document.getElementById("statusFilter").value;
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+
+      return allSessions.filter((s) => {
+        if (cls !== "ALL" && (s.class_group || "Chưa phân lớp") !== cls) return false;
+        if (mode !== "ALL") {
+          const code = s.learning_mode_code || (String(s.class_group || "").includes("MoDau") ? "intro" : "review");
+          if (code !== mode) return false;
+        }
+        if (status !== "ALL" && s.completion_status !== status) return false;
+        if (q && !String(s.student_id || "").toLowerCase().includes(q) && !String(s.class_group || "").toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      });
+    }
+
+    function computeAlertsForSession(s) {
+      if (Array.isArray(s.alerts) && s.alerts.length) return s.alerts;
+      const arr = [];
+      if ((s.hp_remaining ?? 100) < 40) arr.push("HP thấp (<40)");
+      if ((s.fast_guesses || 0) >= 2 || ((s.total_questions || 0) >= 2 && (s.avg_think_sec || 0) > 0 && s.avg_think_sec < 3)) {
+        arr.push("Bấm quá nhanh / đoán mò");
+      }
+      if ((s.hint_used_count || 0) >= 3) arr.push("Dùng nhiều gợi ý (≥3)");
+      if (s.completion_status === "abandoned") arr.push("Bỏ cuộc giữa chừng");
+      if (s.completion_status === "failed") arr.push("Thua / Kẹt màn");
+      return arr;
+    }
+
+    function renderAll() {
+      const list = getFilteredSessions();
+      const total = list.length;
+      const completed = list.filter((s) => s.completion_status === "completed").length;
+      const abandoned = list.filter((s) => s.completion_status === "abandoned").length;
+      const avgScore = total ? Math.round(list.reduce((a, s) => a + (Number(s.score) || 0), 0) / total) : 0;
+      const avgSec = total ? Math.round(list.reduce((a, s) => a + (Number(s.total_duration) || 0), 0) / total) : 0;
+      const withQ = list.filter((s) => (s.total_questions || 0) > 0);
+      const avgFirstTry = withQ.length ? Math.round(withQ.reduce((a, s) => a + (Number(s.first_try_pct) || 0), 0) / withQ.length) : 0;
+      const avgExpBefore = withQ.length ? Math.round(withQ.reduce((a, s) => a + (Number(s.experimented_before_answer_pct) || 0), 0) / withQ.length) : 0;
+
+      const flagged = list.map((s) => ({ s, alerts: computeAlertsForSession(s) })).filter((x) => x.alerts.length > 0);
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiCompleteSub").textContent = `${completed} hoàn thành · ${abandoned} bỏ cuộc`;
+      document.getElementById("kpiAvgScore").textContent = avgScore;
+      document.getElementById("kpiAvgTime").textContent = `Thời gian TB: ${fmtDuration(avgSec)}`;
+      document.getElementById("kpiFirstTry").textContent = `${avgFirstTry}%`;
+      document.getElementById("kpiExpBefore").textContent = `Thực nghiệm trước khi trả lời: ${avgExpBefore}%`;
+      document.getElementById("kpiAlerts").textContent = flagged.length;
+      document.getElementById("alertCountBadge").textContent = `${flagged.length} học sinh`;
+      document.getElementById("studentCountBadge").textContent = `${total} phiên`;
+
+      // Render Alerts
+      const alertBox = document.getElementById("alertList");
+      if (!flagged.length) {
+        alertBox.innerHTML = '<div class="empty">Không có học sinh nào bị cảnh báo trong bộ lọc hiện tại.</div>';
+      } else {
+        alertBox.innerHTML = flagged.slice(0, 20).map(({ s, alerts }) => `
+          <div class="alert-item">
+            <div>
+              <strong>${escHtml(s.student_id)}</strong> <span class="sub">(${escHtml(s.class_group || "—")})</span>
+              <div class="sub">Điểm dừng: ${escHtml(s.drop_off_point || "—")} · HP: ${s.hp_remaining ?? 100}</div>
+            </div>
+            <div>${alerts.map((a) => `<span class="pill pill-bad">${escHtml(a)}</span>`).join("")}</div>
+          </div>
+        `).join("");
+      }
+
+      // Render Error Distribution from /logs
+      const sessionIds = new Set(list.map((s) => s.session_id));
+      const errCounter = {};
+      Object.entries(allLogs).forEach(([sid, logsObj]) => {
+        if (!sessionIds.has(sid) || !logsObj) return;
+        Object.values(logsObj).forEach((entry) => {
+          if (entry && entry.wrong_inputs_log) {
+            const key = `${entry.step_label || entry.level_id || "Bước"} — ${entry.wrong_inputs_log}`;
+            errCounter[key] = (errCounter[key] || 0) + 1;
+          }
+        });
+      });
+      const topErrs = Object.entries(errCounter).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      const errChart = document.getElementById("errorChart");
+      if (!topErrs.length) {
+        errChart.innerHTML = '<div class="empty">Chưa ghi nhận lỗi sai cụ thể nào.</div>';
+      } else {
+        const maxE = topErrs[0][1];
+        errChart.innerHTML = topErrs.map(([label, cnt]) => {
+          const pct = Math.round((cnt / maxE) * 100);
+          return `
+            <div class="bar-row">
+              <div class="bar-head"><span>${escHtml(label)}</span><strong style="color:#fca5a5">${cnt} lượt sai</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Render NCKH Mode Compare (Trước buổi học vs Sau buổi học) & Mastery Tier Trap Pass
+      const modeStats = [
+        { code: "intro", label: "Trước buổi học (Mở đầu)", items: list.filter((s) => (s.learning_mode_code || (String(s.learning_mode || "").includes("Trước") ? "intro" : "review")) === "intro") },
+        { code: "review", label: "Sau buổi học (Củng cố)", items: list.filter((s) => (s.learning_mode_code || (String(s.learning_mode || "").includes("Trước") ? "intro" : "review")) === "review") }
+      ];
+      document.getElementById("modeCompareBody").innerHTML = modeStats.map((g) => {
+        const n = g.items.length;
+        if (!n) return `<tr><td><strong>${g.label}</strong></td><td class="mono">0</td><td class="mono">—</td><td class="mono">—</td><td class="mono">—</td><td class="mono">—</td></tr>`;
+        const avgSc = Math.round(g.items.reduce((a, x) => a + (Number(x.score) || 0), 0) / n);
+        const wq = g.items.filter((x) => (x.avg_think_sec || 0) > 0);
+        const avgTh = wq.length ? (wq.reduce((a, x) => a + Number(x.avg_think_sec), 0) / wq.length).toFixed(1) + "s" : "—";
+        const avgSimQ = (g.items.reduce((a, x) => a + (Number(x.avg_sim_changes_per_q) || 0), 0) / n).toFixed(1);
+        const wt = g.items.filter((x) => (x.trap_total || 0) > 0);
+        const trapPct = wt.length ? Math.round(wt.reduce((a, x) => a + (Number(x.trap_pass_pct) || 0), 0) / wt.length) + "%" : "—";
+        return `<tr><td><strong>${g.label}</strong></td><td class="mono">${n}</td><td class="mono">${avgSc}</td><td class="mono">${avgTh}</td><td class="mono">${avgSimQ}</td><td class="mono">${trapPct}</td></tr>`;
+      }).join("");
+
+      const tiers = ["Mạnh", "Trung bình", "Cần củng cố"];
+      document.getElementById("tierCompareBody").innerHTML = tiers.map((tier) => {
+        const sub = list.filter((s) => {
+          const t = s.mastery_tier || ((s.total_questions || 0) === 0 ? "Chưa đánh giá" : (s.first_try_pct || 0) >= 75 ? "Mạnh" : (s.first_try_pct || 0) >= 50 ? "Trung bình" : "Cần củng cố");
+          return t === tier;
+        });
+        const n = sub.length;
+        if (!n) return `<tr><td><strong>${tier}</strong></td><td class="mono">0</td><td class="mono">—</td><td class="mono">—</td><td class="mono">—</td></tr>`;
+        const wt = sub.filter((x) => (x.trap_total || 0) > 0);
+        const trapPct = wt.length ? Math.round(wt.reduce((a, x) => a + (Number(x.trap_pass_pct) || 0), 0) / wt.length) + "%" : "—";
+        const avgSimQ = (sub.reduce((a, x) => a + (Number(x.avg_sim_changes_per_q) || 0), 0) / n).toFixed(1);
+        const wq = sub.filter((x) => (x.avg_think_sec || 0) > 0);
+        const avgTh = wq.length ? (wq.reduce((a, x) => a + Number(x.avg_think_sec), 0) / wq.length).toFixed(1) + "s" : "—";
+        const cls = tier === "Mạnh" ? "pill-ok" : tier === "Trung bình" ? "pill-warn" : "pill-bad";
+        return `<tr><td><span class="pill ${cls}">${tier}</span></td><td class="mono">${n}</td><td class="mono">${trapPct}</td><td class="mono">${avgSimQ}</td><td class="mono">${avgTh}</td></tr>`;
+      }).join("");
+
+      // Render Topic Analytics
+      const topicAgg = {};
+      TOPIC_ORDER.forEach((t) => {
+        topicAgg[t.key] = { label: t.label, ok: 0, err: 0, first_try_ok: 0, total_q: 0, think_sec_sum: 0, hints: 0, sim_before_ans: 0 };
+      });
+      list.forEach((s) => {
+        if (!s.topic_stats) return;
+        Object.entries(s.topic_stats).forEach(([k, v]) => {
+          if (!topicAgg[k] || !v) return;
+          topicAgg[k].ok += v.ok || 0;
+          topicAgg[k].err += v.err || 0;
+          topicAgg[k].first_try_ok += v.first_try_ok || 0;
+          topicAgg[k].total_q += v.total_q || 0;
+          topicAgg[k].think_sec_sum += v.think_sec_sum || 0;
+          topicAgg[k].hints += v.hints || 0;
+          topicAgg[k].sim_before_ans += v.sim_before_ans || 0;
+        });
+      });
+      document.getElementById("topicTableBody").innerHTML = TOPIC_ORDER.map(({ key }) => {
+        const t = topicAgg[key];
+        const tot = t.ok + t.err;
+        const accPct = tot ? Math.round((t.ok / tot) * 100) : 0;
+        const ftPct = t.total_q ? Math.round((t.first_try_ok / t.total_q) * 100) : 0;
+        const avgT = t.total_q ? (t.think_sec_sum / t.total_q).toFixed(1) + "s" : "—";
+        const expPct = t.total_q ? Math.round((t.sim_before_ans / t.total_q) * 100) : 0;
+        const badgeCls = !tot ? "" : accPct >= 75 ? "pill-ok" : accPct >= 50 ? "pill-warn" : "pill-bad";
+        return `
+          <tr>
+            <td><strong>${escHtml(t.label)}</strong></td>
+            <td class="mono">${tot}</td>
+            <td class="mono"><span class="pill ${badgeCls}">${tot ? accPct + "%" : "Chưa có"}</span></td>
+            <td class="mono">${t.total_q ? ftPct + "%" : "—"}</td>
+            <td class="mono">${avgT}</td>
+            <td class="mono">${t.total_q ? expPct + "%" : "—"}</td>
+            <td class="mono">${t.hints}</td>
+          </tr>
+        `;
+      }).join("");
+
+      // Render Student Table (sorted by score desc, then duration asc)
+      const ranked = [...list].sort((a, b) => (b.score || 0) - (a.score || 0) || (a.total_duration || 9999) - (b.total_duration || 9999));
+      const tbody = document.getElementById("studentTableBody");
+      if (!ranked.length) {
+        tbody.innerHTML = '<tr><td colspan="21" class="empty">Chưa có dữ liệu học sinh phù hợp bộ lọc.</td></tr>';
+      } else {
+        tbody.innerHTML = ranked.map((s, i) => {
+          const alerts = computeAlertsForSession(s);
+          const tier = s.mastery_tier || ((s.total_questions || 0) === 0 ? "Chưa đánh giá" : (s.first_try_pct || 0) >= 75 ? "Mạnh" : (s.first_try_pct || 0) >= 50 ? "Trung bình" : "Cần củng cố");
+          const tierCls = tier === "Mạnh" ? "pill-ok" : tier === "Trung bình" ? "pill-warn" : tier === "Cần củng cố" ? "pill-bad" : "";
+          return `
+            <tr>
+              <td class="mono">${i + 1}</td>
+              <td><strong>${escHtml(s.student_id)}</strong></td>
+              <td>${escHtml(s.class_group || "—")}</td>
+              <td>${escHtml(s.learning_mode || "—")}</td>
+              <td>${statusBadge(s.completion_status)}</td>
+              <td class="mono" style="color:var(--accent);font-weight:700">${s.score ?? 0}</td>
+              <td class="mono">${s.hp_remaining ?? 100}</td>
+              <td class="mono">${s.completion_pct ?? 0}%</td>
+              <td class="mono">${fmtDuration(s.total_duration)}</td>
+              <td class="mono">${s.first_try_pct ?? 0}%</td>
+              <td class="mono">${s.sim_interactions ?? 0}</td>
+              <td class="mono">${s.reset_count ?? 0}</td>
+              <td class="mono">${s.hint_used_count ?? 0}</td>
+              <td class="mono">${s.avg_think_sec ? s.avg_think_sec + "s" : "—"}</td>
+              <td class="mono">${s.avg_sim_changes_per_q ?? 0}</td>
+              <td class="mono">${s.trap_pass_pct != null ? s.trap_pass_pct + "%" : "—"}</td>
+              <td><span class="pill ${tierCls}">${escHtml(tier)}</span></td>
+              <td class="mono">${s.engagement_score ?? 0}/100</td>
+              <td class="wrap-cell">${escHtml(s.drop_off_point || "—")}</td>
+              <td>${escHtml([s.device_type, s.browser, s.resolution].filter(Boolean).join(" · "))}</td>
+              <td class="wrap-cell">${alerts.length ? alerts.map((a) => `<span class="pill pill-bad">${escHtml(a)}</span>`).join("") : '<span class="pill pill-ok">Tốt</span>'}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function exportCsv() {
+      const list = getFilteredSessions();
+      const headers = [
+        "session_id", "student_id", "class_group", "learning_mode", "device_type", "browser", "resolution",
+        "start_time", "end_time", "total_duration_sec", "duration_mmss", "completion_status", "completion_pct",
+        "drop_off_point", "score", "hp_remaining", "replay_count", "sim_interactions", "reset_count",
+        "hint_used_count", "formula_opens", "fast_guesses", "total_questions", "first_try_pct",
+        "avg_think_sec", "avg_sim_changes_per_q", "trap_total", "trap_passed", "trap_pass_pct", "mastery_tier",
+        "experimented_before_answer_pct", "post_hint_success_pct", "persistence_recoveries",
+        "engagement_score", "alerts"
+      ];
+      const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = list.map((s) => {
+        const alerts = computeAlertsForSession(s).join("; ");
+        return [
+          s.session_id, s.student_id, s.class_group, s.learning_mode, s.device_type, s.browser, s.resolution,
+          fmtDateTime(s.start_time), fmtDateTime(s.end_time), s.total_duration || 0, fmtDuration(s.total_duration),
+          s.completion_status, s.completion_pct || 0, s.drop_off_point, s.score || 0, s.hp_remaining ?? 100,
+          s.replay_count || 0, s.sim_interactions || 0, s.reset_count || 0, s.hint_used_count || 0,
+          s.formula_opens || 0, s.fast_guesses || 0, s.total_questions || 0, s.first_try_pct || 0,
+          s.avg_think_sec || 0, s.avg_sim_changes_per_q || 0, s.trap_total || 0, s.trap_passed || 0,
+          s.trap_pass_pct ?? "", s.mastery_tier || "",
+          s.experimented_before_answer_pct || 0, s.post_hint_success_pct ?? "",
+          s.persistence_recoveries || 0, s.engagement_score || 0, alerts
+        ].map(csvEsc).join(",");
+      });
+      const csv = "\uFEFF" + headers.join(",") + "\n" + rows.join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `thongke_electro_quest_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadData);
+    document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+    document.getElementById("printPdfBtn").addEventListener("click", () => window.print());
+    ["classFilter", "modeFilter", "statusFilter", "searchInput"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderAll);
+      document.getElementById(id).addEventListener("change", renderAll);
+    });
+
+    // Xác thực mật khẩu giáo viên trước khi tải dữ liệu Firebase
+    (function initAuthGate() {
+      const gate = document.getElementById("authGate");
+      const inp = document.getElementById("gatePassInput");
+      const btn = document.getElementById("gatePassBtn");
+      const err = document.getElementById("gatePassErr");
+      const unlock = () => {
+        if (gate) gate.style.display = "none";
+        loadData();
+        setInterval(loadData, 15000);
+      };
+      if (sessionStorage.getItem("eq_teacher_ok") === "1") {
+        unlock();
+        return;
+      }
+      const tryPass = () => {
+        if ((inp.value || "").trim() === "13579") {
+          sessionStorage.setItem("eq_teacher_ok", "1");
+          unlock();
+        } else {
+          err.style.display = "block";
+          inp.focus();
+        }
+      };
+      btn.addEventListener("click", tryPass);
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") tryPass(); });
+    })();
+  </script>
+</body>
+</html>
